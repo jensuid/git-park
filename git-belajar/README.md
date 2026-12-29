@@ -1,0 +1,92 @@
+# Belajar Git & GitHub — Panduan Interaktif
+
+Aplikasi web statis (tanpa server, tanpa dependency) untuk memahami konsep Git/GitHub dari nol
+sampai bisa dipakai di proyek nyata.
+
+## Cara membuka
+
+Buka langsung `index.html` di browser:
+
+```bash
+open index.html          # macOS
+xdg-open index.html      # Linux
+```
+
+Atau jalankan server lokal kalau mau:
+
+```bash
+python3 -m http.server 8777
+# lalu buka http://localhost:8777
+```
+
+## Isi
+
+| Tab | Isi |
+|---|---|
+| **1 · Konsep** | Mental model 4 area (Working Dir → Staging → Repo → Remote) dengan animasi file berpindah, siklus status file, catatan "commit = snapshot". |
+| **2 · Simulator** | Terminal Git *sungguhan* di browser: `init, status, add, commit, log, diff, branch, switch, merge (fast-forward + 3-way + konflik), rebase (termasuk -i / squash / --continue / --abort), merge --squash, commit --amend, cherry-pick (dengan --continue/--abort), bisect (start/bad/good/reset), worktree (add -b / list / remove), submodule (add / status / update --init), tag (ringan / -a -m / -d / push --tags / checkout <tag>), blame, shell `cd` antar-worktree, restore, reset, revert, stash, remote, push, pull, clone, reflog`. Dilengkapi graf commit (DAG) animatif, panel isi repo, panel **Reflog** (klik satu baris → perintah `git reset --hard <id>` langsung disiapkan di input), panel **Apa yang terjadi?** (penjelasan 1–2 kalimat tiap perintah), plus **mini-kuis** tebak-dulu untuk perintah penting (merge, rebase, reset, revert, cherry-pick, switch, push, stash, tag) — pilih 2 kemungkinan, langsung dapat koreksi + penjelasannya, dan 16 misi terpandu yang tercentang otomatis. |
+| **3 · GitHub** | Alur kerja nyata (feature branch → PR → merge) dengan animasi 7 langkah, cara konek repo + autentikasi (token / SSH / gh CLI), PR, review, fork, issue, .gitignore, conventional commits. |
+| **4 · Workflow** | Panduan kerja nyata: **solo developer** (ritme harian 6 langkah, aturan do/don't) dan **team developer** (pilih strategi Trunk-based / GitHub Flow / Git Flow, aturan protected main, alur PR 10 langkah, konvensi nama branch & Conventional Commits, checklist code review, rilis & hotfix, penanganan konflik) + pemeriksa penamaan branch/commit. |
+| **5 · Cheatsheet** | ±35 perintah, bisa dicari dan diklik untuk menyalin. |
+| **6 · Kuis** | 10 soal pilihan ganda dengan penjelasan langsung. |
+
+## Perintah simulator
+
+Sama seperti Git asli, ditambah perintah shell sederhana untuk mengubah file:
+
+```
+git init | status | add <f>|. | commit -m "pesan" | log --oneline
+git branch | branch <n> | switch <n> | switch -c <n>
+git merge <branch> | diff | diff --staged | restore <f> | restore --staged <f>
+git reset --hard HEAD~1 | revert HEAD | stash | stash pop | show <id> | reflog
+
+# rebase & squash
+git rebase main | git rebase -i HEAD~3 | git rebase --continue | git rebase --abort
+git merge --squash fitur | git commit --amend -m "pesan baru"
+
+# cherry-pick & bisect
+git cherry-pick <id> | git cherry-pick --continue | git cherry-pick --abort
+git bisect start | git bisect bad | git bisect good <id> | git bisect reset
+git log --oneline <branch>
+git remote add origin <url> | push -u origin main | pull | fetch | clone <url>
+
+# worktree & submodule
+git worktree add -b hotfix ../perbaikan main | git worktree list | git worktree remove ../perbaikan
+cd ../perbaikan | pwd | ls
+git submodule add <url> libs/ui-kit | git submodule status | git submodule update --init
+
+# tag & blame
+git tag v1.0.0 | git tag -a v1.0.0 -m "rilis 1.0.0" | git tag | git tag -d v1.0.0
+git push --tags | git checkout v1.0.0 | git switch -c rilis v1.0.0
+git blame <file>
+
+ls | cat <f> | echo "isi" > <f> | echo "isi" >> <f> | touch <f> | rm <f> | clear
+```
+
+Contoh mengubah isi file (dipakai untuk misi konflik):
+
+```bash
+echo "versi gabungan" > app.js
+git add app.js
+git commit -m "merge fitur"
+```
+
+## Struktur file
+
+```
+git-belajar/
+├── index.html      # seluruh materi (5 tab)
+├── style.css       # tema gelap, animasi chip/node/edge
+└── js/
+    ├── engine.js   # mesin Git mini: object store, index, branch, merge 3-way, konflik
+    ├── graph.js    # rendering graf commit (SVG DAG) + animasi node/edge baru
+    └── app.js      # wiring UI: tab, animasi konsep, terminal, misi, cheatsheet, kuis
+```
+
+## Catatan
+
+- Semua data hilang saat halaman di-refresh — ini memang simulator latihan, tidak menyentuh repo asli.
+- Perintah yang sama bisa langsung dipakai di terminal asli; bedanya hanya `git push` di sini tidak
+  benar-benar mengunggah apa pun.
+- Helper pengembangan: `index.html?tab=simulator&auto=demo&fast=1` menjalankan demo otomatis
+  (`auto=conflict` untuk skenario konflik).

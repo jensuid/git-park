@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belajar Git &amp; GitHub — Panduan Interaktif</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">⑂</div>
+    <div class="brand-text">
+      <h1>Belajar Git &amp; GitHub</h1>
+      <p>Panduan interaktif — pahami konsep, lalu langsung praktik di simulator</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="konsep" class="active">1 · Konsep</button>
+    <button data-tab="simulator">2 · Simulator</button>
+    <button data-tab="github">3 · GitHub</button>
+    <button data-tab="workflow">4 · Workflow</button>
+    <button data-tab="cheatsheet">5 · Cheatsheet</button>
+    <button data-tab="kuis">6 · Kuis</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================= 1. KONSEP ============================= -->
+<section class="tab-page active" id="konsep">
+
+  <div class="hero-card">
+    <h2>Git itu apa?</h2>
+    <p class="lead">
+      Git adalah <b>mesin pencatat riwayat</b> untuk koding di komputer kamu. Ia menyimpan <i>snapshot</i>
+      seluruh proyek setiap kali kamu melakukan <code>commit</code>, sehingga kamu bisa melihat perubahan apa saja
+      yang terjadi, kapan, dan oleh siapa — serta kembali ke versi lama kapan pun.
+    </p>
+    <div class="two-cols">
+      <div class="mini-card">
+        <h4>Git</h4>
+        <p>Program di <b>komputer kamu</b> (offline). Bisa dipakai tanpa internet.</p>
+      </div>
+      <div class="mini-card">
+        <h4>GitHub</h4>
+        <p>Website tempat <b>menyimpan salinan repo</b> + kolaborasi (Pull Request, Issue, Review).</p>
+      </div>
+    </div>
+    <p class="analogy">
+      <b>Analogi:</b> Git = mesin game yang menyimpan <i>checkpoint</i>. GitHub = <i>cloud save</i> yang bisa
+      dibuka teman-teman satu tim.
+    </p>
+  </div>
+
+  <h2 class="sec-title">Tiga area + satu remote</h2>
+  <p class="sec-sub">
+    Semua perintah Git hanya memindahkan perubahan di antara 4 tempat ini. Kalau kamu paham alurnya,
+    kamu tidak akan pernah bingung lagi soal "kenapa perubahanku tidak ikut ke-commit?".
+  </p>
+
+  <div class="flow-wrap">
+    <div class="flow">
+      <div class="zone" data-zone="work">
+        <div class="zone-head"><span class="num">1</span> Working Directory</div>
+        <div class="zone-desc">File yang kamu edit di editor</div>
+        <div class="zone-items"></div>
+      </div>
+      <div class="zone-arrow" data-arrow="add"><span>git add</span></div>
+      <div class="zone" data-zone="stage">
+        <div class="zone-head"><span class="num">2</span> Staging Area</div>
+        <div class="zone-desc">"Keranjang" perubahan yang akan di-commit</div>
+        <div class="zone-items"></div>
+      </div>
+      <div class="zone-arrow" data-arrow="commit"><span>git commit</span></div>
+      <div class="zone" data-zone="repo">
+        <div class="zone-head"><span class="num">3</span> Repository (.git)</div>
+        <div class="zone-desc">Riwayat commit — tersimpan permanen</div>
+        <div class="zone-items"></div>
+      </div>
+      <div class="zone-arrow" data-arrow="push"><span>git push</span></div>
+      <div class="zone" data-zone="remote">
+        <div class="zone-head"><span class="num">4</span> Remote (GitHub)</div>
+        <div class="zone-desc">Salinan online untuk tim</div>
+        <div class="zone-items"></div>
+      </div>
+    </div>
+
+    <div class="flow-controls">
+      <button class="btn" id="flowStep1">▶ 1. Buat / ubah file</button>
+      <button class="btn" id="flowStep2">▶ 2. git add</button>
+      <button class="btn" id="flowStep3">▶ 3. git commit</button>
+      <button class="btn" id="flowStep4">▶ 4. git push</button>
+      <button class="btn ghost" id="flowReset">↺ Ulangi</button>
+    </div>
+    <div class="flow-explain" id="flowExplain">
+      Tekan tombol bernomor di atas satu per satu untuk melihat file berjalan dari layar kerjamu sampai ke GitHub.
+    </div>
+  </div>
+
+  <h2 class="sec-title">Siklus hidup status file</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h4>untracked</h4>
+      <p>File baru, belum pernah dicatat Git. <code>git status</code> menandainya merah.</p>
+      <code class="pill">git add file</code>
+    </div>
+    <div class="card">
+      <h4>staged</h4>
+      <p>Sudah masuk staging area — siap dibungkus jadi satu commit.</p>
+      <code class="pill">git commit -m "pesan"</code>
+    </div>
+    <div class="card">
+      <h4>committed</h4>
+      <p>Sudah menjadi snapshot permanen di riwayat. Aman untuk dibagikan.</p>
+      <code class="pill">git push</code>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Kunci mental model:</b> <code>commit</code> bukan "menyimpan file", tapi <b>mengambil foto seluruh proyek
+    saat itu</b> dan memberinya nomor unik (hash, mis. <code>a1b2c3d</code>). Karena itu commit selalu punya
+    <b>parent</b> — itulah yang membentuk garis riwayat, dan itulah yang nanti digambar sebagai graf.
+  </div>
+
+  <div class="nav-next"><button class="btn big" data-goto="simulator">Lanjut: coba simulator →</button></div>
+</section>
+
+<!-- ============================= 2. SIMULATOR ============================= -->
+<section class="tab-page" id="simulator">
+  <div class="sim">
+    <div class="sim-left">
+      <div class="term" id="term">
+        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">~/proyek — git simulator</span></div>
+        <div class="term-out" id="termOut"></div>
+        <div class="term-input-row">
+          <span class="prompt">~/proyek&nbsp;$</span>
+          <input id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik: git init">
+        </div>
+      </div>
+      <div class="explain" id="explainBox">
+        <div class="explain-head">💡 Apa yang terjadi?</div>
+        <div class="explain-body" id="explainText">Jalankan satu perintah — penjelasan singkatnya muncul di sini.</div>
+      </div>
+      <div class="quick-cmds" id="quickCmds"></div>
+    </div>
+
+    <div class="sim-right">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Graf Commit</h3>
+          <button class="btn tiny ghost" id="demoBtn">▶ demo</button>
+          <button class="btn tiny ghost" id="resetBtn">↺ reset</button>
+        </div>
+        <div id="graph" class="graph-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Isi Repo</h3>
+        <div id="repoInfo" class="repo-info"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Reflog <span class="counter" id="reflogCount"></span></h3>
+        <div id="reflogList" class="reflog"></div>
+        <div class="reflog-hint">Klik satu baris untuk menyiapkan <code>git reset --hard &lt;id&gt;</code> — cara membatalkan kesalahan.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Misi Terpandu <span class="counter" id="missionCounter"></span></h3>
+        <div id="missions" class="missions"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= 3. GITHUB ============================= -->
+<section class="tab-page" id="github">
+  <div class="hero-card">
+    <h2>Dari komputer kamu ke GitHub</h2>
+    <p class="lead">Di sini Git bertemu kolaborasi: satu repo di GitHub, banyak orang mengerjakan bersamaan.</p>
+  </div>
+
+  <h2 class="sec-title">Alur kerja nyata (feature branch workflow)</h2>
+  <div class="pr-flow" id="prFlow">
+    <div class="pr-step" data-step="1"><span class="pr-n">1</span><b>git pull</b><small>ambil versi terbaru dari main</small></div>
+    <div class="pr-step" data-step="2"><span class="pr-n">2</span><b>git switch -c fitur-x</b><small>buat branch sendiri</small></div>
+    <div class="pr-step" data-step="3"><span class="pr-n">3</span><b>commit</b><small>kerja &amp; commit berkala</small></div>
+    <div class="pr-step" data-step="4"><span class="pr-n">4</span><b>git push -u origin fitur-x</b><small>kirim branch ke GitHub</small></div>
+    <div class="pr-step" data-step="5"><span class="pr-n">5</span><b>Pull Request</b><small>minta review &amp; gabung</small></div>
+    <div class="pr-step" data-step="6"><span class="pr-n">6</span><b>Merge</b><small>digabung ke main</small></div>
+    <div class="pr-step" data-step="7"><span class="pr-n">7</span><b>git switch main &amp;&amp; git pull</b><small>sinkron lagi di lokal</small></div>
+    <button class="btn tiny" id="playFlow">▶ putar animasi</button>
+  </div>
+  <p class="sec-sub">
+    Aturan emas: <b>jangan pernah kerja langsung di <code>main</code></b>. Branch itu milik versi yang
+    selalu aman/rilis. Buat branch baru untuk setiap fitur/perbaikan, lalu gabungkan lewat Pull Request.
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>1. Hubungkan repo lokal ke GitHub</h4>
+      <pre><code>git init
+git add .
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/USER/NAMA-REPO.git
+git push -u origin main</code></pre>
+      <p class="small">Setelah <code>-u</code> sekali, berikutnya cukup <code>git push</code> dan <code>git pull</code>.</p>
+    </div>
+    <div class="card">
+      <h4>2. Autentikasi (login)</h4>
+      <ul class="clean">
+        <li><b>HTTPS + Personal Access Token</b> — paling cepat. Token dibuat di Settings → Developer settings → Personal access tokens. Dipakai sebagai "password".</li>
+        <li><b>SSH key</b> — lebih aman &amp; permanen: <code>ssh-keygen -t ed25519 -C "email"</code> lalu tempel isi <code>~/.ssh/id_ed25519.pub</code> ke GitHub → Settings → SSH keys.</li>
+        <li><b>GitHub CLI</b> — <code>gh auth login</code> beres semua urusan login.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec-title">Konsep kolaborasi penting</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h4>Pull Request (PR)</h4>
+      <p>Permintaan resmi untuk menggabungkan branch kamu ke <code>main</code>. Di sini orang lain membaca diff, memberi komentar, dan menyetujui.</p>
+    </div>
+    <div class="card">
+      <h4>Review</h4>
+      <p>Reviewer menulis komentar per baris. Kamu cukup commit lagi ke branch yang sama — PR otomatis ter-update.</p>
+    </div>
+    <div class="card">
+      <h4>Merge vs Squash vs Rebase</h4>
+      <p><b>Merge</b>: histori apa adanya. <b>Squash</b>: banyak commit jadi satu (rapi). <b>Rebase</b>: commit dipindah seperti garis lurus.</p>
+    </div>
+    <div class="card">
+      <h4>Fork</h4>
+      <p>Kalau kamu tidak punya akses tulis ke repo orang (mis. open source), salin repo itu ke akunmu → ubah → ajukan PR.</p>
+    </div>
+    <div class="card">
+      <h4>Issue</h4>
+      <p>Catatan tugas/bug. Biasanya tiap PR menyebut <code>Closes #12</code> supaya issue tertutup otomatis.</p>
+    </div>
+    <div class="card">
+      <h4>Conflict</h4>
+      <p>Dua orang mengubah baris yang sama. Selesaikan manual: pilih versi yang benar, hapus penanda <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, lalu <code>git add</code> &amp; commit.</p>
+    </div>
+  </div>
+
+  <h2 class="sec-title" id="compare">Merge vs Squash vs Rebase — bentuk riwayatnya</h2>
+  <div class="compare">
+    <figure class="cmp">
+      <svg viewBox="0 0 210 76" class="cmp-svg">
+        <path d="M16 52 H62 M62 52 H168" stroke="#34d399" stroke-opacity=".45" stroke-width="2" fill="none"/>
+        <path d="M62 52 C 84 52, 86 18, 108 18 M108 18 C 132 18, 136 52, 168 52" stroke="#60a5fa" stroke-opacity=".6" stroke-width="2" fill="none"/>
+        <circle cx="16" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="62" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="108" cy="18" r="6" fill="#0b1020" stroke="#60a5fa" stroke-width="2"/>
+        <circle cx="168" cy="52" r="6.5" fill="#34d399"/>
+        <text x="168" y="72" text-anchor="middle" font-size="9" fill="#8b9ab3">merge commit</text>
+      </svg>
+      <figcaption><b>Merge</b> — histori apa adanya, ada commit gabungan (2 parent).</figcaption>
+    </figure>
+    <figure class="cmp">
+      <svg viewBox="0 0 210 76" class="cmp-svg">
+        <path d="M16 52 H168" stroke="#34d399" stroke-opacity=".45" stroke-width="2" fill="none"/>
+        <path d="M62 52 C 84 52, 86 18, 108 18" stroke="#60a5fa" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+        <circle cx="16" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="62" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="108" cy="18" r="6" fill="none" stroke="#60a5fa" stroke-opacity=".4" stroke-width="2" stroke-dasharray="3 3"/>
+        <circle cx="168" cy="52" r="6.5" fill="#a78bfa"/>
+        <text x="168" y="72" text-anchor="middle" font-size="9" fill="#8b9ab3">1 commit gabungan</text>
+      </svg>
+      <figcaption><b>Squash</b> — semua commit branch dilebur jadi satu commit baru di <code>main</code>.</figcaption>
+    </figure>
+    <figure class="cmp">
+      <svg viewBox="0 0 210 76" class="cmp-svg">
+        <path d="M16 52 H86" stroke="#34d399" stroke-opacity=".45" stroke-width="2" fill="none"/>
+        <path d="M86 52 C 96 52, 96 30, 108 30 M108 30 H168" stroke="#60a5fa" stroke-opacity=".6" stroke-width="2" fill="none"/>
+        <circle cx="16" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="86" cy="52" r="6" fill="#0b1020" stroke="#34d399" stroke-width="2"/>
+        <circle cx="108" cy="30" r="6" fill="#0b1020" stroke="#60a5fa" stroke-width="2"/>
+        <circle cx="168" cy="30" r="6" fill="#0b1020" stroke="#60a5fa" stroke-width="2"/>
+        <text x="120" y="72" text-anchor="middle" font-size="9" fill="#8b9ab3">garis lurus, tanpa merge commit</text>
+      </svg>
+      <figcaption><b>Rebase</b> — commit branch "dipindah" ke ujung <code>main</code>, id-nya berubah, histori lurus.</figcaption>
+    </figure>
+  </div>
+  <p class="sec-sub">Aturannya: <b>rebase</b> hanya untuk branch milikmu sendiri yang belum dibagikan. Histori yang sudah di-push dan dipakai orang lain jangan di-rebase — pakai <b>merge</b> atau <b>revert</b>. Semua sudah bisa kamu coba di tab <button class="link-btn" data-goto="simulator">Simulator</button>.</p>
+
+  <h2 class="sec-title">.gitignore — file yang tidak usah dicatat</h2>
+  <pre class="code-block"><code>node_modules/
+.env
+dist/
+*.log
+.DS_Store</code></pre>
+  <p class="sec-sub">Aturannya: jangan pernah commit <b>secret</b> (API key, password) atau folder hasil build yang bisa dibuat ulang.</p>
+
+  <h2 class="sec-title">Commit message yang baik</h2>
+  <div class="card">
+    <p>Pakai format <code>type(scope): apa yang berubah</code> (Conventional Commits):</p>
+    <pre><code>feat: tambah halaman login
+fix: perbaiki tombol submit yang tidak jalan
+docs: update cara install di README
+refactor: pindahkan logika harga ke utils</code></pre>
+  </div>
+
+  <div class="nav-next"><button class="btn big" data-goto="cheatsheet">Lanjut: cheatsheet →</button></div>
+</section>
+
+<!-- ============================= 4. CHEATSHEET ============================= -->
+<section class="tab-page" id="workflow">
+  <div class="hero-card">
+    <h2>Workflow kerja nyata — solo &amp; tim</h2>
+    <p class="lead">Tahu perintahnya belum cukup. Yang bikin kerja rapi adalah <b>urutan</b> yang kamu pakai setiap hari. Pilih peranmu di bawah: aturan dan ritmenya berbeda.</p>
+    <div class="seg" id="wfSeg">
+      <button class="seg-btn on" data-wf="solo">👤 Solo developer</button>
+      <button class="seg-btn" data-wf="team">👥 Team developer</button>
+    </div>
+  </div>
+
+  <!-- ============ SOLO ============ -->
+  <div class="wf-panel active" data-wf="solo">
+    <h2 class="sec-title">Strategi branch untuk solo</h2>
+    <p class="sec-sub">Kamu sendiri, jadi jangan bikin aturan yang bikin lambat. Cukup satu <code>main</code> yang selalu jalan + branch pendek per fitur.</p>
+    <div class="grid-3">
+      <div class="card">
+        <h4>main</h4>
+        <p>Satu-satunya branch yang "benar". Isinya selalu versi yang bisa dijalankan.</p>
+      </div>
+      <div class="card">
+        <h4>feat/* · fix/*</h4>
+        <p>Branch kerja. Umur pendek: jam-an sampai beberapa hari. Setelah di-merge, hapus.</p>
+      </div>
+      <div class="card">
+        <h4>tag vX.Y.Z</h4>
+        <p>Penanda rilis. Ini yang kamu deploy / kirim ke klien — bukan "pokoknya commit terakhir".</p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Ritme harian solo</h2>
+    <p class="sec-sub">Ini loop yang dipakai jutaan developer tiap hari. Hafalkan urutannya, bukan detailnya.</p>
+    <ol class="timeline">
+      <li>
+        <div class="tl-head">1 · Pagi — mulai dari main terbaru</div>
+        <div class="code-block"><code>git switch main
+git pull</code></div>
+        <p class="small">Kalau kerja cuma di satu laptop, <code>pull</code> ini tetap penting: memastikan tidak ada commit nyangkut di remote.</p>
+      </li>
+      <li>
+        <div class="tl-head">2 · Buat branch kerja</div>
+        <div class="code-block"><code>git switch -c feat/login-google</code></div>
+        <p class="small">Aturan: kalau perubahan butuh <b>lebih dari 1 commit</b>, bikin branch. Eksperimen gagal? <code>git switch main &amp;&amp; git branch -D feat/login-google</code> — bersih.</p>
+      </li>
+      <li>
+        <div class="tl-head">3 · Commit kecil, sering</div>
+        <div class="code-block"><code>git add -A
+git commit -m "feat: halaman login tampil"</code></div>
+        <p class="small">Satu commit = satu perubahan yang bisa diceritakan dalam satu kalimat. Commit perasaan (<i>"wip"</i>, <i>"update"</i>) adalah pemborosan masa depan.</p>
+      </li>
+      <li>
+        <div class="tl-head">4 · Sore — push walau belum selesai</div>
+        <div class="code-block"><code>git push -u origin feat/login-google</code></div>
+        <p class="small">GitHub itu backup pribadimu. Laptop rusak, hardisk mati, kehilangan semuanya — repo remote tidak ikut hilang.</p>
+      </li>
+      <li>
+        <div class="tl-head">5 · Selesai — gabungkan &amp; bersihkan</div>
+        <div class="code-block"><code>git switch main
+git merge feat/login-google        # atau: git merge --squash
+git push
+git branch -d feat/login-google</code></div>
+        <p class="small">Kalau branch tertinggal dari main: <code>git rebase main</code> di branch fitur <b>sebelum</b> merge, biar garisnya lurus. Aman, karena branch itu belum dibagikan ke siapa pun.</p>
+      </li>
+      <li>
+        <div class="tl-head">6 · Rilis — tag</div>
+        <div class="code-block"><code>git tag -a v1.2.0 -m "rilis 1.2.0"
+git push --tags</code></div>
+        <p class="small">Sebulan lagi ada bug, kamu bisa lihat persis kode yang dulu dikirim: <code>git show v1.2.0</code> atau <code>git switch v1.2.0</code>.</p>
+      </li>
+    </ol>
+
+    <h2 class="sec-title">Aturan main solo (do &amp; don't)</h2>
+    <div class="grid-2">
+      <div class="card do">
+        <h4>✔ Lakukan</h4>
+        <p><b>.gitignore dari commit pertama.</b> <code>node_modules/</code>, <code>dist/</code>, <code>.env</code>, <code>*.log</code> tidak masuk repo.</p>
+        <p><b>Push tiap hari.</b> Remote = backup.</p>
+        <p><b>Baca <code>git status</code> sebelum commit.</b> 2 detik, mencegah 90% kesalahan.</p>
+        <p><b>Boleh aman-aman rebase &amp; amend.</b> Selama belum di-push, riwayat itu milikmu.</p>
+        <p><b>Jangan pernah commit secret.</b> API key, token, password — kalau sudah masuk riwayat, anggap bocor.</p>
+      </div>
+      <div class="card dont">
+        <h4>✘ Jangan</h4>
+        <p><b>Commit error yang bikin app mati.</b> Kalau main selalu jalan, kamu bisa kembali kapan saja.</p>
+        <p><b>Branch melimpah.</b> Satu fitur, satu branch. Tiga branch menggantung = tiga hal yang lupa kamu kerjakan.</p>
+        <p><b>Pesan commit "update".</b> 2 bulan lagi kamu tidak akan tahu itu update apa.</p>
+        <p><b><code>git push --force</code> ke main.</b> Ini kebiasaan yang akan meledak saat kamu mulai kerja tim.</p>
+        <p><b>Commit file besar (video, zip, database).</b> Repo membengkak permanen.</p>
+      </div>
+    </div>
+
+    <div class="note warn">
+      <b>Kalau salah, jangan panik.</b> Hampir semua bisa dibalik: <code>git restore .</code> (buang perubahan file) ·
+      <code>git reset --hard HEAD~1</code> (buang commit terakhir, belum di-push) · <code>git revert &lt;id&gt;</code> (batalkan commit yang sudah di-push) ·
+      <code>git reflog</code> (daftar semua posisi HEAD — pintu darurat untuk cari commit yang "hilang").
+    </div>
+  </div>
+
+  <!-- ============ TEAM ============ -->
+  <div class="wf-panel" data-wf="team">
+    <h2 class="sec-title">Pilih strategi branch tim</h2>
+    <p class="sec-sub">Tidak ada yang paling benar — pilih yang cocok dengan cara tim kamu rilis. Untuk tim produk modern, <b>Trunk-based</b> atau <b>GitHub Flow</b> adalah default yang aman.</p>
+    <div class="grid-3">
+      <div class="card">
+        <h4>Trunk-based <span class="badge">paling disarankan</span></h4>
+        <p>Semua orang commit ke <code>main</code> minimal harian lewat branch super pendek (umur &lt; 1 hari) dan PR kecil.</p>
+        <p class="small">+ Konflik kecil, rilis cepat · − Butuh CI &amp; feature flag yang disiplin</p>
+      </div>
+      <div class="card">
+        <h4>GitHub Flow</h4>
+        <p><code>main</code> selalu siap rilis. Tiap fitur = branch + Pull Request + review + CI, lalu merge.</p>
+        <p class="small">+ Sederhana, cocok untuk web app &amp; deploy sering · − Branch bisa hidup lama kalau review lambat</p>
+      </div>
+      <div class="card">
+        <h4>Git Flow</h4>
+        <p>Lima branch tetap: <code>main</code>, <code>develop</code>, <code>feature/*</code>, <code>release/*</code>, <code>hotfix/*</code>.</p>
+        <p class="small">+ Cocok untuk aplikasi rilis berversi (desktop/mobile) · − Berat, merge sana-sini, tidak cocok untuk deploy tiap hari</p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Aturan main yang wajib jalan di tim</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Lindungi main</h4>
+        <p><b>Protected branch:</b> tidak boleh push langsung, semua perubahan lewat Pull Request.</p>
+        <p><b>Minimal 1 approval</b> sebelum merge (untuk repo sensitif: 2).</p>
+        <p><b>CI harus hijau</b> — build &amp; test lulus otomatis sebelum tombol merge aktif.</p>
+        <p><b>Merge pakai squash</b> supaya riwayat main rapi: 1 PR = 1 commit.</p>
+      </div>
+      <div class="card">
+        <h4>Aturan untuk manusia</h4>
+        <p><b>PR kecil.</b> &lt; 400 baris perubahan. PR besar tidak dibaca, hanya di-approve asal.</p>
+        <p><b>Branch umur &lt; 2 hari.</b> Makin lama, makin susah di-merge.</p>
+        <p><b>Rebase main tiap pagi</b> di branch sendiri: <code>git pull --rebase origin main</code>.</p>
+        <p><b>Jangan pernah rewrite <code>main</code></b> — tidak ada <code>push --force</code> di branch bersama.</p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Alur satu fitur dari nol sampai ke main</h2>
+    <p class="sec-sub">Ini urutan yang kamu ulang setiap kali mengerjakan tiket. Hafalkan bagian perintahnya.</p>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Siapa</th><th>Melakukan</th><th>Perintah / aksi</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Kamu</td><td>Ambil main terbaru</td><td><code>git switch main &amp;&amp; git pull</code></td></tr>
+        <tr><td>2</td><td>Kamu</td><td>Buat branch dari main</td><td><code>git switch -c feat/halaman-profil</code></td></tr>
+        <tr><td>3</td><td>Kamu</td><td>Kerja &amp; commit kecil</td><td><code>git add -A &amp;&amp; git commit -m "feat: ..."</code></td></tr>
+        <tr><td>4</td><td>Kamu</td><td>Bereskan riwayat sebelum minta review</td><td><code>git rebase -i main</code> → squash commit "wip"</td></tr>
+        <tr><td>5</td><td>Kamu</td><td>Push branch</td><td><code>git push -u origin feat/halaman-profil</code></td></tr>
+        <tr><td>6</td><td>Kamu</td><td>Buka Pull Request + isi deskripsi</td><td>APA yang berubah · KENAPA · cara tes</td></tr>
+        <tr><td>7</td><td>Reviewer</td><td>Baca kode, tinggalkan komentar</td><td>Approve / Request changes</td></tr>
+        <tr><td>8</td><td>Kamu</td><td>Perbaiki, push lagi</td><td>PR ter-update otomatis</td></tr>
+        <tr><td>9</td><td>Kamu</td><td>Merge (squash) + hapus branch</td><td>Tombol <b>Squash and merge</b></td></tr>
+        <tr><td>10</td><td>Kamu</td><td>Sinkron lagi lokal</td><td><code>git switch main &amp;&amp; git pull &amp;&amp; git branch -d feat/halaman-profil</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 class="sec-title">Konvensi penamaan</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Nama branch</h4>
+        <div class="code-block"><code>feat/login-google
+fix/123-bayar-gagal
+hotfix/crash-checkout
+chore/update-deps
+docs/readme-install</code></div>
+        <p class="small">Format: <code>tipe/deskripsi-pendek</code>. Nomor tiket boleh disisipkan. Huruf kecil, tanda hubung.</p>
+      </div>
+      <div class="card">
+        <h4>Pesan commit (Conventional Commits)</h4>
+        <div class="code-block"><code>feat: tambah login Google
+fix: perbaiki total belanja salah
+refactor: pisah logika keranjang
+docs: tambah cara install
+test: tambah tes keranjang
+chore: update dependensi</code></div>
+        <p class="small">Bisa dipakai untuk auto-changelog &amp; menentukan versi otomatis. Kalau tim belum pakai, minimal: <b>kalimat perintah, jelas, &lt; 72 karakter</b>.</p>
+      </div>
+    </div>
+
+    <div class="checker card">
+      <h4>Coba cek aturan penamaanmu</h4>
+      <label class="chk-row">Nama branch <input id="chkBranch" placeholder="feat/login-google" autocomplete="off"></label>
+      <label class="chk-row">Pesan commit <input id="chkCommit" placeholder="feat: tambah login Google" autocomplete="off"></label>
+      <div class="chk-out" id="chkOut">Ketik lalu tekan Enter.</div>
+    </div>
+
+    <h2 class="sec-title">Code review — checklist reviewer</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Yang dicari</h4>
+        <p>✔ Apakah perubahan ini melakukan apa yang PR bilang?</p>
+        <p>✔ Kasus aneh: input kosong, error jaringan, data besar?</p>
+        <p>✔ Ada tes? Kalau tidak, apakah alasannya masuk akal?</p>
+        <p>✔ Nama variabel &amp; fungsi bisa dipahami tanpa membaca isinya?</p>
+        <p>✔ Ada secret / data pribadi ikut masuk?</p>
+      </div>
+      <div class="card">
+        <h4>Cara memberi komentar</h4>
+        <p><b>Pisahkan "wajib" dan "saran".</b> "<i>Ini bug, harus diperbaiki</i>" vs "<i>Opsional: bisa lebih ringkas pakai map</i>".</p>
+        <p><b>Komentari kode, bukan orangnya.</b></p>
+        <p><b>Puji yang bagus.</b> Review bukan hanya daftar kesalahan.</p>
+        <p><b>Jangan menggantung.</b> PR tanpa tanggapan 2 hari = pekerjaan orang terhambat.</p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Rilis, hotfix, dan konflik</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Rilis berversi</h4>
+        <div class="code-block"><code>git switch main &amp;&amp; git pull
+git tag -a v2.1.0 -m "rilis 2.1.0"
+git push origin v2.1.0</code></div>
+        <p class="small">Pakai <b>SemVer</b>: <code>MAJOR.MINOR.PATCH</code> — breaking change . fitur baru . perbaikan bug.</p>
+      </div>
+      <div class="card">
+        <h4>Hotfix produksi (jangan di-push ke main langsung)</h4>
+        <div class="code-block"><code>git switch -c hotfix/crash-bayar main
+# perbaiki, commit
+git push -u origin hotfix/crash-bayar
+# buka PR, review cepat, merge, lalu tag</code></div>
+        <p class="small">Sudah terlanjur salah di main? <b>Jangan hapus riwayat.</b> Pakai <code>git revert &lt;id&gt;</code> lalu merge PR-nya — jejaknya tetap ada.</p>
+      </div>
+      <div class="card">
+        <h4>Konflik saat PR</h4>
+        <p>Artinya main sudah maju dan menyentuh baris yang sama.</p>
+        <div class="code-block"><code>git switch feat/login-google
+git fetch origin
+git rebase origin/main
+# selesaikan file bertanda &lt;&lt;&lt;&lt;&lt;&lt;&lt;
+git add &lt;file&gt; &amp;&amp; git rebase --continue
+git push --force-with-lease</code></div>
+        <p class="small"><code>--force-with-lease</code> lebih aman dari <code>--force</code>: dia menolak menimpa kalau ada perubahan orang lain di branch itu.</p>
+      </div>
+      <div class="card">
+        <h4>Kebiasaan yang mencegah 90% masalah</h4>
+        <p>1. <code>git pull --rebase</code> sebelum mulai kerja.</p>
+        <p>2. Branch kecil, PR kecil, merge cepat.</p>
+        <p>3. Jangan tinggalkan branch sendiri &gt; 2 hari tanpa sinkron.</p>
+        <p>4. Komunikasi dulu kalau kamu akan menyentuh file yang sering diubah orang lain.</p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Tabel pilihan cepat perintah</h2>
+    <table class="tbl">
+      <thead><tr><th>Kebutuhan</th><th>Perintah</th><th>Catatan</th></tr></thead>
+      <tbody>
+        <tr><td>Ambil main terbaru</td><td><code>git pull --rebase</code></td><td>Riwayat tetap lurus, tanpa merge commit</td></tr>
+        <tr><td>Kerja di branch baru</td><td><code>git switch -c feat/x</code></td><td>Selalu dari main, bukan dari branch orang lain</td></tr>
+        <tr><td>Lupa pindah branch padahal sudah ngubah file</td><td><code>git stash</code></td><td>Lalu <code>git stash pop</code> setelah pindah</td></tr>
+        <tr><td>Commit salah, belum di-push</td><td><code>git commit --amend</code></td><td>Ganti pesan/isi commit terakhir</td></tr>
+        <tr><td>Commit salah, sudah di-push ke branch sendiri</td><td><code>git rebase -i</code> + <code>--force-with-lease</code></td><td>Hanya aman di branch yang belum dipakai orang</td></tr>
+        <tr><td>Commit salah sudah masuk main</td><td><code>git revert &lt;id&gt;</code></td><td>Riwayat tetap utuh, ada commit pembalik</td></tr>
+        <tr><td>Branch lain tertinggal</td><td><code>git rebase main</code></td><td>Di branch sendiri, jangan di main</td></tr>
+        <tr><td>Cari commit penyebab bug</td><td><code>git bisect</code></td><td>Biner: 8 commit = 3 langkah</td></tr>
+        <tr><td>Ambil 1 commit dari branch lain</td><td><code>git cherry-pick &lt;id&gt;</code></td><td>Untuk hotfix / backport</td></tr>
+        <tr><td>Lihat siapa yang terakhir ubah baris ini</td><td><code>git log -S "kode"</code></td><td>Simulator mendukung <code>log --oneline &lt;branch&gt;</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>Urutan belajar yang sehat:</b> bekerja seperti solo (branch pendek + commit rapi) → pakai PR sendiri &amp; baca ulang diff-nya →
+      baru mulai minta review orang. Disiplin pribadi dulu, aturan tim belakangan.
+    </div>
+  </div>
+</section>
+
+<section class="tab-page" id="cheatsheet">
+  <div class="hero-card">
+    <h2>Cheatsheet</h2>
+    <p class="lead">Klik baris untuk menyalin perintahnya. Kolom kanan = kapan dipakai.</p>
+    <input id="cheatSearch" class="search" placeholder="cari perintah… (mis. merge, undo, branch)">
+  </div>
+  <div id="cheatList" class="cheat-list"></div>
+</section>
+
+<!-- ============================= 5. KUIS ============================= -->
+<section class="tab-page" id="kuis">
+  <div class="hero-card">
+    <h2>Kuis pemahaman</h2>
+    <p class="lead">10 soal. Pilih jawabanmu — langsung dapat penjelasan.</p>
+    <div id="quizScore" class="quiz-score"></div>
+  </div>
+  <div id="quizList" class="quiz-list"></div>
+  <div class="nav-next"><button class="btn big" id="quizReset">↺ ulangi kuis</button></div>
+</section>
+
+</main>
+
+<!-- modal rebase interaktif -->
+<div class="modal" id="rebaseModal">
+  <div class="modal-card">
+    <h3>git rebase -i — pilih aksi tiap commit</h3>
+    <p class="small">Urutan dari atas = commit paling lama. <b>pick</b> = pakai apa adanya, <b>squash</b> = gabungkan ke commit di atasnya, <b>reword</b> = ganti pesan, <b>drop</b> = buang commit.</p>
+    <div id="rebaseRows" class="rebase-rows"></div>
+    <div class="modal-actions">
+      <button class="btn tiny" id="rebaseApply">Terapkan</button>
+      <button class="btn tiny ghost" id="rebaseCancel">Batal</button>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">
+  Simulator ini berjalan 100% di browser kamu — tidak ada koneksi ke server.
+  Perintah yang dipakai sama seperti Git versi asli, jadi bisa langsung kamu pindahkan ke terminal.
+</footer>
+
+<script src="js/engine.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
