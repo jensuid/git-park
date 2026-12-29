@@ -321,6 +321,10 @@ refactor: pindahkan logika harga ke utils</code></pre>
 
   <!-- ============ SOLO ============ -->
   <div class="wf-panel active" data-wf="solo">
+    <h2 class="sec-title">🎬 Animasi: satu siklus kerja dari nol sampai rilis</h2>
+    <p class="sec-sub">Tekan <b>▶ Putar</b> lalu perhatikan: tiap commit muncul di jalurnya, tiap label branch bergeser sendiri. Di bawah graf ada penjelasan <i>kenapa</i>-nya untuk langkah yang sedang jalan.</p>
+    <div class="flow-card" id="flowSolo"></div>
+
     <h2 class="sec-title">Strategi branch untuk solo</h2>
     <p class="sec-sub">Kamu sendiri, jadi jangan bikin aturan yang bikin lambat. Cukup satu <code>main</code> yang selalu jalan + branch pendek per fitur.</p>
     <div class="grid-3">
@@ -448,6 +452,9 @@ git push --tags</code></div>
 
     <h2 class="sec-title">Alur satu fitur dari nol sampai ke main</h2>
     <p class="sec-sub">Ini urutan yang kamu ulang setiap kali mengerjakan tiket. Hafalkan bagian perintahnya.</p>
+    <h3 class="sec-title" style="font-size:15px;margin-top:18px">🎬 Animasi: 10 langkah satu Pull Request</h3>
+    <p class="sec-sub">Perhatikan kolomnya: <b>kiri = laptopmu</b>, <b>kanan = GitHub</b>. Panah di tengah menyala saat data berpindah antar sisi.</p>
+    <div class="flow-card" id="flowTeam"></div>
     <table class="tbl">
       <thead><tr><th>#</th><th>Siapa</th><th>Melakukan</th><th>Perintah / aksi</th></tr></thead>
       <tbody>
@@ -616,6 +623,7 @@ git push --force-with-lease</code></div>
 
 <script src="js/engine.js"></script>
 <script src="js/graph.js"></script>
+<script src="js/flow.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

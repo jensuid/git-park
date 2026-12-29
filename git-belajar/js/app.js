@@ -19,6 +19,10 @@
     $$('.tab-page').forEach((p) => p.classList.toggle('active', p.id === name));
     $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (name === 'workflow' && window.flowEnsure) {
+      setTimeout(() => window.flowEnsure('solo'), 0);
+      setTimeout(() => window.flowEnsure('team'), 0);
+    }
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
@@ -110,6 +114,8 @@
   let busy = false;
   let inScript = false;
   let quizTotal = 0, quizRight = 0;
+  let quizByTopic = {};
+  const QUIZ_RECAP_EVERY = 5;
 
   function print(text, cls) {
     const ln = document.createElement('div');
@@ -204,6 +210,10 @@
         const ok = quiz.opts[i].ok;
         quizTotal++;
         if (ok) quizRight++;
+        const topic = quiz.topic || 'git';
+        const st = quizByTopic[topic] || (quizByTopic[topic] = { n: 0, ok: 0 });
+        st.n++;
+        if (ok) st.ok++;
         explainText.querySelectorAll('.eq-opt').forEach((b, j) => {
           b.disabled = true;
           if (quiz.opts[j].ok) b.classList.add('good');
@@ -213,15 +223,54 @@
         ans.innerHTML = (ok ? '<b class="good-t">✓ Tepat.</b> ' : '<b class="bad-t">✗ Belum tepat.</b> ') + explanation;
         ans.classList.add('on');
         setExplainHead();
+        if (quizTotal % QUIZ_RECAP_EVERY === 0) renderQuizRecap(ans);
       });
     });
+  }
+
+  const TOPIC_LABEL = {
+    merge: 'merge', rebase: 'rebase', reset: 'reset', revert: 'revert',
+    'cherry-pick': 'cherry-pick', switch: 'switch/checkout', checkout: 'switch/checkout',
+    push: 'push', stash: 'stash', tag: 'tag', commit: 'commit --amend',
+    rm: 'git rm', clean: 'git clean',
+  };
+
+  function renderQuizRecap(parent) {
+    const rows = Object.keys(quizByTopic)
+      .map((k) => ({ k, n: quizByTopic[k].n, ok: quizByTopic[k].ok, rate: quizByTopic[k].ok / quizByTopic[k].n }))
+      .sort((a, b) => a.rate - b.rate || b.n - a.n);
+    const weak = rows.filter((r) => r.rate < 1);
+    const sum = weak.length
+      ? `masih goyah di <b class="bad-t">${weak.slice(0, 2).map((r) => TOPIC_LABEL[r.k] || r.k).join(' &amp; ')}</b>`
+      : '<b class="good-t">semua topik tepat</b>';
+    const list = rows.map((r) => {
+      const pct = Math.round(r.rate * 100);
+      return `<li class="eq-recap-row${r.rate < 1 ? ' weak' : ''}">
+        <span class="eq-recap-name">${TOPIC_LABEL[r.k] || r.k}</span>
+        <span class="eq-recap-bar"><i style="width:${pct}%"></i></span>
+        <span class="eq-recap-val">${r.ok}/${r.n}</span>
+      </li>`;
+    }).join('');
+    const box = document.createElement('div');
+    box.className = 'eq-recap';
+    box.innerHTML = `
+      <div class="eq-recap-head">📊 Rekap ${quizTotal} tebakan</div>
+      <div class="eq-recap-sum"><b>${quizRight}/${quizTotal}</b> benar${quizRight === quizTotal ? ' — sempurna!' : ''}, ${sum}.</div>
+      <ul class="eq-recap-list">${list}</ul>
+      <button class="eq-reset" type="button">↺ Reset skor</button>`;
+    box.querySelector('.eq-reset').addEventListener('click', () => {
+      quizTotal = 0; quizRight = 0; quizByTopic = {};
+      setExplainHead();
+      box.innerHTML = '<span class="eq-reset-done">Skor direset — mulai dari 0 lagi.</span>';
+    });
+    parent.appendChild(box);
   }
 
   function explainQuizFor(raw, res) {
     const c = raw.trim().replace(/\s+/g, ' ');
     const out = (res.out || []).map((l) => l.t).join('\n');
     const sub = c.split(' ')[1] || '';
-    const mk = (q, right, wrong) => ({ q, opts: shuffleExplainOpts([{ t: right, ok: true }, { t: wrong, ok: false }]) });
+    const mk = (q, right, wrong) => ({ q, topic: sub, opts: shuffleExplainOpts([{ t: right, ok: true }, { t: wrong, ok: false }]) });
 
     if (sub === 'merge') {
       if (/CONFLICT|Auto-merging gagal/i.test(out)) return mk('Merge berhenti karena konflik. Apa artinya?', 'Git menunggu kamu: perbaiki filenya dulu, merge belum selesai', 'Git membatalkan merge, semua file kembali seperti sebelumnya');
@@ -256,6 +305,14 @@
       return mk('Setelah git stash, perubahanmu ada di mana?', 'Di laci stash; folder kerja jadi bersih', 'Di staging, siap di-commit');
     }
     if (sub === 'tag') return mk('Tag itu seperti apa?', 'Label penunjuk commit, tidak membuat commit baru', 'Commit khusus bertanda versi');
+    if (sub === 'rm') {
+      if (/--cached/.test(c)) return mk('git rm --cached menghapus file dari Git tapi tidak dari folder kerja. Akibatnya?', 'File tetap ada di folder, tapi jadi untracked — Git berhenti mengawasinya', 'File tetap dilacak Git seperti biasa, cuma namanya diganti');
+      return mk('Setelah git rm, penghapusan file itu sudah tersimpan permanen di riwayat?', 'Belum — baru di staging, harus di-commit dulu', 'Sudah — file langsung hilang dari riwayat selamanya');
+    }
+    if (sub === 'clean') {
+      if (/-n|--dry-run/.test(c)) return mk('git clean -n melakukan apa?', 'Cuma menampilkan file untracked yang akan dihapus (percobaan)', 'Langsung menghapus semua file untracked');
+      return mk('git clean -fd menghapus file apa saja?', 'Hanya file untracked — file yang sudah di-commit aman', 'Semua file di folder kerja, termasuk yang sudah di-commit');
+    }
     if (sub === 'commit' && /--amend/.test(c)) return mk('git commit --amend mengubah commit terakhir. Yang benar?', 'Isi/pesan diganti, hash-nya ikut berubah', 'Isi diganti tapi hash-nya tetap sama');
     return null;
   }
@@ -324,6 +381,12 @@
     }
     if (sub === 'revert') return 'Cara aman membatalkan: dibuat <b>commit baru</b> yang isinya kebalikan dari commit lama. Riwayat tidak ditulis ulang, jadi aman untuk branch bersama.';
     if (sub === 'stash') return /pop/.test(c) ? 'Perubahan yang disimpan tadi dikeluarkan lagi ke folder kerja.' : /list/.test(c) ? 'Daftar "laci" penyimpanan sementara milikmu.' : 'Perubahan setengah jadi dimasukkan ke <b>laci</b>, folder kerja kembali bersih. Ambil lagi dengan <code>git stash pop</code>.';
+    if (sub === 'rm') return /--cached/.test(c)
+      ? 'File <b>dilepas dari Git tapi tetap ada di folder kerja</b>. Sekarang dia jadi untracked — berguna kalau kamu tidak sengaja meng-commit file yang seharusnya diabaikan (mis. <code>.env</code>).'
+      : 'File dihapus dari folder kerja <b>dan</b> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan file itu — bisa dilihat di <code>git show &lt;commit-lama&gt;</code>.'; 
+    if (sub === 'clean') return /(-n|--dry-run)/.test(c)
+      ? 'Mode percobaan: hanya menampilkan file untracked yang <i>akan</i> dihapus. Biasakan lihat dulu sebelum pakai <code>-fd</code>.'
+      : 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
     if (sub === 'tag') return /^\s*git tag\s*$/.test(c) ? 'Daftar penanda rilis yang ada.' : /-d\b/.test(c) ? 'Tag dihapus (lokal saja).' : 'Penanda rilis dipasang di sebuah commit. Enaknya: bisa dijadikan patokan "versi 1.0.0" tanpa memo hash. Kirim ke GitHub dengan <code>git push --tags</code>.';
     if (sub === 'blame') return 'Setiap baris file diberi pemilik: commit terakhir yang mengubahnya, penulisnya, dan kapan. Paling berguna saat mencari "siapa dan kenapa baris ini ditulis".';
     if (sub === 'remote') return 'Alamat GitHub disimpan dengan nama <code>origin</code>, supaya kamu bisa menulis <code>git push</code> tanpa URL panjang.';
@@ -1019,6 +1082,10 @@
       ['git revert <hash>', 'Buat commit baru yang membalik commit lama (aman untuk branch bersama)'],
       ['git stash', 'Simpan perubahan sementara, working dir jadi bersih'],
       ['git stash pop', 'Ambil kembali perubahan yang di-stash'],
+      ['git rm <file>', 'Hapus file dari folder kerja + catat penghapusannya di staging'],
+      ['git rm --cached <file>', 'Lepas file dari Git tapi biarkan di folder (jadi untracked)'],
+      ['git clean -n', 'Lihat dulu file untracked mana yang akan dihapus'],
+      ['git clean -fd', 'Sapu bersih file untracked (tidak bisa dibatalkan)'],
     ]],
     ['Remote & GitHub', [
       ['git remote add origin <url>', 'Hubungkan repo lokal ke repo GitHub'],
@@ -1184,8 +1251,24 @@
     wfSeg.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
       wfSeg.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('on', x === b));
       $$('.wf-panel').forEach((p) => p.classList.toggle('active', p.dataset.wf === b.dataset.wf));
+      ensureFlow(b.dataset.wf); // animasi dibangun saat panelnya benar-benar tampil
+      if (window.__flowRedraw) setTimeout(window.__flowRedraw, 30);
     }));
   }
+
+  /* ---------- animasi alur kerja (js/flow.js) ---------- */
+  const flowDone = { solo: false, team: false };
+  function ensureFlow(which) {
+    if (which === 'solo' && !flowDone.solo && window.renderFlowSolo && $('#flowSolo')) {
+      flowDone.solo = true;
+      window.renderFlowSolo($('#flowSolo'));
+    }
+    if (which === 'team' && !flowDone.team && window.renderFlowTeam && $('#flowTeam')) {
+      flowDone.team = true;
+      window.renderFlowTeam($('#flowTeam'));
+    }
+  }
+  window.flowEnsure = ensureFlow;
 
   const chkBranch = $('#chkBranch');
   const chkCommit = $('#chkCommit');
@@ -1219,7 +1302,17 @@
   }
 
   if (URLP.get('tab')) showTab(URLP.get('tab'));
-  if (URLP.get('scroll')) setTimeout(() => { const t = document.getElementById(URLP.get('scroll')); if (t) t.scrollIntoView({ block: 'start' }); }, 900);
+  if (URLP.get('wf')) {
+    const b = document.querySelector(`#wfSeg .seg-btn[data-wf="${URLP.get('wf')}"]`);
+    if (b) b.click();
+  }
+  if (URLP.get('scroll')) {
+    const delay = Number(URLP.get('scrollms') || 900);
+    setTimeout(() => {
+      const t = document.getElementById(URLP.get('scroll'));
+      if (t) t.scrollIntoView({ block: 'start' });
+    }, delay);
+  }
   if (URLP.get('auto') === 'demo') setTimeout(() => $('#demoBtn').click(), 60);
   if (URLP.get('auto') === 'conflict') setTimeout(() => runConflictScenario(), 60);
   if (URLP.get('auto') === 'cherry') setTimeout(() => runCherryPickScenario(), 60);

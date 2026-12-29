@@ -1,11 +1,11 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi mini-kuis panel "Apa yang terjadi?".
+Terakhir diperbarui: sesi animasi tab Workflow (solo + tim).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/Jensu-Projects/tools/git-park/git-belajar/`
   (di disk nama volume = `JensData`, shell cwd = `/Volumes/Jensu-Projects/tools/git-park`)
-- Isi: `index.html`, `style.css`, `README.md`, `js/{engine.js,graph.js,app.js}`
+- Isi: `index.html`, `style.css`, `README.md`, `js/{engine.js,graph.js,flow.js,app.js}`
 - Murni static — buka `index.html` langsung, tanpa build/server.
 - Preview untuk screenshot: `cd git-belajar && python3 -m http.server 8777`
   (matikan dengan `pkill -f "http.server 8777"`)
@@ -22,12 +22,38 @@ Terakhir diperbarui: sesi mini-kuis panel "Apa yang terjadi?".
   `run(line)` mengembalikan `p.out`.
 - `js/graph.js` — `GitGraph.render(container, sim)`: SVG DAG, lane berwarna,
   pill branch/remote/tag, `HEAD→`.
+- `js/flow.js` — animasi tab Workflow: `renderFlowSolo(host)` (SVG DAG 11 langkah)
+  dan `renderFlowTeam(host)` (papan 2 kolom 💻/☁️, 10 langkah satu Pull Request),
+  plus `mountPlayer()` (◀ / ▶ Putar / ▶, penghitung "N / total", dot yang bisa diklik).
+  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
   Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
-1. Panel **"Apa yang terjadi?"** (`#explainBox` / `#explainText`) di kolom kiri
+
+### Sesi ini: animasi tab Workflow
+1. **Animasi solo** (`#flowSolo`) — 11 langkah dalam grafik SVG: main sehat →
+   `switch -c` → 2 commit kecil → `push -u` → main jalan terus → `rebase` (commit
+   lama jadi bayangan putus-putus) → merge fast-forward → push → hapus branch → tag v1.2.0.
+   Tiap langkah punya judul, tag pelaku, "kenapa"-nya, dan perintahnya.
+2. **Animasi tim** (`#flowTeam`) — papan dua kolom (💻 Laptopmu vs ☁️ GitHub):
+   main baru → branch → 2–3 commit → 1 commit bersih (amend) → push -u → buka PR →
+   CI hijau → perbaiki → Squash & merge → hapus branch + sinkron.
+   Tiap kartu punya nomor langkah dan dihubungkan kabel `.pr-wire`.
+3. `mountPlayer()` dipakai kedua animasi; mendukung `?flow=N` / `?flowteam=N`
+   untuk lompat ke langkah tertentu (deep-link) dan tombol "▶ Putar" auto-maju
+   tiap 3–3,2 detik sampai habis.
+4. `window.__flowRedraw` dipanggil saat ganti panel (solo/tim) atau resize supaya
+   posisi kabel `.pr-wire` dihitung ulang.
+5. Kontrol (`.fl-controls`) sengaja ditaruh **di atas** papan, bukan di bawah caption.
+
+### Sesi sebelumnya: mini-kuis panel "Apa yang terjadi?"
+1. Rekap skor mini-kuis tiap 5 tebakan: `renderQuizRecap()` — daftar topik lemah,
+   bar per topik, dan tombol "↺ Reset skor" (`quizByTopic`, `QUIZ_RECAP_EVERY = 5`).
+2. Perintah baru di engine: `git rm` (`--cached`, `-f`) dan `git clean`
+   (`-n`, `-f`/`-fd`), plus entri kuis + penjelasannya di `app.js`.
+3. Panel **"Apa yang terjadi?"** (`#explainBox` / `#explainText`) di kolom kiri
    simulator: `explainFor(raw, res)` → penjelasan bahasa manusia untuk ±50 perintah,
    sadar-konteks (konflik, fast-forward, --squash, --soft/--hard, detached, dll).
 2. **Mini-kuis** di panel itu: `explainQuizFor(raw,res)` + `renderExplainQuiz()`.
@@ -45,6 +71,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,
+`?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
+(lompat ke langkah animasi), `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.
 
@@ -60,7 +88,9 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   390), bukan overflow — sudah diukur dengan probe.
 
 ## Kandidat langkah berikutnya
-- Rekap skor mini-kuis (mis. setelah 5 tebakan: "4/5 benar, masih goyah di rebase")
-  + tombol reset skor.
-- Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git rm`, `git clean`).
+- Animasi tab Konsep (cabang vs merge vs rebase) dengan pemutar langkah yang sama.
+- Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git push --force-with-lease`,
+  `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
+- Sorot kartu aktif di papan tim (`.pr-row.on` sudah ada) — sekarang masih highlight
+  lembut; bisa ditambah auto-scroll ke kartu yang sedang aktif.

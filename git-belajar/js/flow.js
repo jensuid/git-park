@@ -1,0 +1,506 @@
+/* =============================================================
+   js/flow.js — animasi alur kerja untuk tab "Workflow"
+   Dua bagian:
+     1. FlowSolo   — graf animasi loop feature branch (11 langkah)
+     2. FlowTeam   — animasi siklus Pull Request (2 kolom: laptop & GitHub)
+   Keduanya punya kontrol: ◀ sebelumnya · ▶ putar · berikutnya ▶ + titik langkah.
+   ============================================================= */
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+
+  /* =====================================================================
+     PEMUTAR LANGKAH (dipakai kedua animasi)
+     ===================================================================== */
+  function mountPlayer(host, opts) {
+    const total = opts.count;
+    let i = 0;
+    let timer = null;
+
+    const bar = document.createElement('div');
+    bar.className = 'fl-bar';
+    bar.innerHTML = `
+      <button class="fl-btn fl-prev" type="button" title="Langkah sebelumnya">◀</button>
+      <button class="fl-btn fl-play" type="button" title="Putar / jeda">▶ Putar</button>
+      <button class="fl-btn fl-next" type="button" title="Langkah berikutnya">▶</button>
+      <span class="fl-count"></span>
+      <span class="fl-dots"></span>`;
+    host.appendChild(bar);
+
+    const prev = bar.querySelector('.fl-prev');
+    const play = bar.querySelector('.fl-play');
+    const next = bar.querySelector('.fl-next');
+    const count = bar.querySelector('.fl-count');
+    const dots = bar.querySelector('.fl-dots');
+    for (let k = 0; k < total; k++) {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'fl-dot';
+      d.title = 'Langkah ' + (k + 1);
+      d.addEventListener('click', () => { stop(); show(k); });
+      dots.appendChild(d);
+    }
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      play.innerHTML = '▶ Putar';
+      bar.classList.remove('playing');
+    }
+    function start() {
+      if (timer) return;
+      play.innerHTML = '❚❚ Jeda';
+      bar.classList.add('playing');
+      timer = setInterval(() => {
+        if (i >= total - 1) { stop(); return; }
+        show(i + 1);
+      }, opts.interval || 2800);
+    }
+    function show(k) {
+      i = Math.max(0, Math.min(total - 1, k));
+      count.textContent = (i + 1) + ' / ' + total;
+      prev.disabled = i === 0;
+      next.disabled = i === total - 1;
+      dots.querySelectorAll('.fl-dot').forEach((d, n) => {
+        d.classList.toggle('on', n === i);
+        d.classList.toggle('done', n < i);
+      });
+      opts.onShow(i);
+    }
+
+    prev.addEventListener('click', () => { stop(); show(i - 1); });
+    next.addEventListener('click', () => { stop(); show(i + 1); });
+    play.addEventListener('click', () => { timer ? stop() : start(); });
+
+    // dev helper: ?flow=7 / ?flowteam=4 melompat langsung ke langkah itu
+    const qs = new URLSearchParams(location.search);
+    const jump = opts.param ? Number(qs.get(opts.param)) : NaN;
+    show(Number.isFinite(jump) && jump >= 1 ? jump - 1 : 0);
+    return { show, stop, start, get index() { return i; } };
+  }
+
+  /* =====================================================================
+     1. FLOWSOLO — graf animasi loop feature branch
+     ===================================================================== */
+  const MAIN_Y = 62;
+  const FEAT_Y = 150;
+  const P_FEAT = FEAT_Y - 26;   // label branch
+  const P_MAIN = FEAT_Y - 54;   // label main setelah merge
+  const P_TAG = FEAT_Y - 82;    // label rilis
+  const P_REM1 = FEAT_Y + 56;   // origin/<branch>
+  const P_REM2 = FEAT_Y + 84;   // origin/main
+  const C_MAIN = '#34d399';
+  const C_FEAT = '#60a5fa';
+  const C_PUSH = '#a78bfa';
+  const C_TAG = '#fbbf24';
+
+  /* tiap langkah: judul, perintah, kenapa, dan fungsi yang mengubah state */
+  const SOLO = [
+    {
+      t: 'Keadaan awal: main yang sehat',
+      cmd: '',
+      why: 'Dua commit terakhir sudah ada di <b>main</b>. Semua orang boleh mengambil apa pun dari sini kapan saja — jadi main selalu dijaga bisa dijalankan.',
+      run: (s) => {
+        s.node('m1', 60, MAIN_Y, 'awal', C_MAIN);
+        s.node('m2', 148, MAIN_Y, 'fix navigasi', C_MAIN);
+        s.edge('m1', 'm2', C_MAIN);
+        s.pill('main', 'main', 148, MAIN_Y - 30, C_MAIN);
+      },
+    },
+    {
+      t: 'Buat branch kerja',
+      cmd: 'git switch -c feat/login-google',
+      why: 'Branch hanyalah <b>label lengket</b> di satu commit. Tidak ada folder yang dicopy, tidak ada file yang digandakan. Karena itu bikin branch itu gratis dan cepat.',
+      run: (s) => {
+        s.pill('feat', 'feat/login-google', 148, P_FEAT, C_FEAT);
+      },
+    },
+    {
+      t: 'Commit pertama di branch',
+      cmd: 'git add -A && git commit -m "feat: form login"',
+      why: 'Commit baru tumbuh di <b>jalur branch kamu</b>. Perhatikan: label <code>feat/login-google</code> ikut maju, sedangkan <code>main</code> tetap di tempatnya. Itulah gunanya branch — eksperimen tidak mengotori main.',
+      run: (s) => {
+        s.node('f1', 244, FEAT_Y, 'form login', C_FEAT);
+        s.edge('m2', 'f1', C_FEAT);
+        s.pill('feat', 'feat/login-google', 244, P_FEAT, C_FEAT);
+      },
+    },
+    {
+      t: 'Commit kecil, sering',
+      cmd: 'git add -A && git commit -m "feat: validasi email"',
+      why: 'Dua commit kecil lebih mudah di-review, di-revert, dan di-squash daripada satu commit raksasa. Satu commit = satu perubahan yang bisa diceritakan dalam satu kalimat.',
+      run: (s) => {
+        s.node('f2', 344, FEAT_Y, 'validasi email', C_FEAT);
+        s.edge('f1', 'f2', C_FEAT);
+        s.pill('feat', 'feat/login-google', 344, P_FEAT, C_FEAT);
+      },
+    },
+    {
+      t: 'Push — GitHub jadi backup',
+      cmd: 'git push -u origin feat/login-google',
+      why: 'Mulai titik ini commit kamu ada di <b>dua tempat</b>. Laptop rusak? Kerjaan tetap aman. <code>-u</code> hanya menyimpan pasangan branch lokal → remote, supaya nanti cukup <code>git push</code> saja.',
+      run: (s) => {
+        s.pill('ofeat', 'origin/feat/login-google', 344, P_REM1, C_PUSH);
+      },
+    },
+    {
+      t: 'Sementara itu, main jalan terus',
+      cmd: 'git switch main && git pull   # lalu ada commit perbaikan',
+      why: 'Ini masalah paling umum: branch kamu dibiarkan hidup lama. Setiap hari main bisa maju, dan makin jauh kamu tertinggal, makin besar konflik yang menunggu.',
+      run: (s) => {
+        s.node('m3', 448, MAIN_Y, 'typo harga', C_MAIN);
+        s.edge('m2', 'm3', C_MAIN);
+        s.pill('main', 'main', 448, MAIN_Y - 30, C_MAIN);
+      },
+    },
+    {
+      t: 'Rebase sebelum merge',
+      cmd: 'git switch feat/login-google && git rebase main',
+      why: 'Rebase <b>menulis ulang</b> dua commit kamu (yang redup) menjadi versi baru di atas main terbaru. Hash-nya berubah, tapi riwayat jadi lurus — seolah kamu mengerjakan fitur itu setelah main yang terbaru. Aman karena branch ini masih milikmu sendiri.',
+      run: (s) => {
+        s.ghost('f1'); s.ghost('f2');
+        s.node('f1b', 556, FEAT_Y, 'form login', C_FEAT);
+        s.node('f2b', 664, FEAT_Y, 'validasi email', C_FEAT);
+        s.edge('m3', 'f1b', C_FEAT);
+        s.edge('f1b', 'f2b', C_FEAT);
+        s.pill('feat', 'feat/login-google', 664, P_FEAT, C_FEAT);
+      },
+    },
+    {
+      t: 'Gabung ke main — fast-forward',
+      cmd: 'git switch main && git merge feat/login-google',
+      why: 'Karena main tidak punya commit baru, Git cukup <b>menggeser label main</b> ke ujung branch kamu. Tidak ada commit merge, riwayatnya tetap garis lurus.',
+      run: (s) => {
+        s.pill('main', 'main', 664, P_MAIN, C_MAIN);
+      },
+    },
+    {
+      t: 'Push hasil merge',
+      cmd: 'git push   # lalu git push --force-with-lease untuk branch feat',
+      why: 'main di GitHub sekarang ikut maju. Branch yang tadi di-rebase juga perlu dikirim ulang — karena riwayatnya ditulis ulang, pakai <code>--force-with-lease</code> (bukan <code>--force</code>) supaya tidak menimpa pekerjaan orang lain.',
+      run: (s) => {
+        s.pill('ofeat', 'origin/feat/login-google', 664, P_REM1, C_PUSH);
+        s.pill('omain', 'origin/main', 664, P_REM2, C_PUSH);
+      },
+    },
+    {
+      t: 'Bersihkan branch',
+      cmd: 'git branch -d feat/login-google',
+      why: 'Label branch dihapus, <b>commit-nya tetap ada</b> — sudah terbungkus di main. Ini yang dimaksud "hapus branch setelah merge": merapikan papan tulis, bukan membuang tulisan.',
+      run: (s) => {
+        s.remove('feat');
+      },
+    },
+    {
+      t: 'Tandai rilis',
+      cmd: 'git tag -a v1.2.0 -m "rilis 1.2.0" && git push origin v1.2.0',
+      why: 'Tag adalah nama permanen untuk satu commit. Tiga bulan lagi ada bug di produksi, kamu tahu persis kode mana yang dikirim: <code>git switch v1.2.0</code>. Deploy seharusnya selalu menunjuk <b>tag</b>, bukan "pokoknya commit terakhir".',
+      run: (s) => {
+        s.pill('tag', 'v1.2.0', 664, P_TAG, C_TAG);
+      },
+    },
+  ];
+
+  /* ---- state builder: jalankan run() dari langkah 0 sampai k ---- */
+  function soloState(k) {
+    const s = {
+      nodes: {}, edges: [], pills: {},
+      node(id, x, y, label, color) { s.nodes[id] = { id, x, y, label, color, ghost: false }; return s; },
+      edge(from, to, color) { s.edges.push({ id: from + '>' + to, from, to, color }); return s; },
+      pill(id, text, x, y, color) { s.pills[id] = { id, text, x, y, color }; return s; },
+      ghost(id) { if (s.nodes[id]) s.nodes[id].ghost = true; return s; },
+      remove(id) { delete s.pills[id]; return s; },
+    };
+    for (let i = 0; i <= k; i++) SOLO[i].run(s);
+    return s;
+  }
+
+  function edgePath(a, b, color) {
+    const d = a.y === b.y
+      ? `M ${a.x} ${a.y} L ${b.x} ${b.y}`
+      : `M ${a.x} ${a.y} C ${a.x + 46} ${a.y}, ${b.x - 46} ${b.y}, ${b.x} ${b.y}`;
+    return sv('path', { d, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round', class: 'fl-edge' });
+  }
+
+  function renderSoloSolo(host) {
+    const board = document.createElement('div');
+    board.className = 'fl-board';
+    const svg = sv('svg', { class: 'fl-svg', viewBox: '0 0 800 268', preserveAspectRatio: 'xMidYMid meet' });
+    const gEdges = sv('g', {});
+    const gNodes = sv('g', {});
+    const gPills = sv('g', {});
+    svg.append(gEdges, gNodes, gPills);
+
+    // nama lane di kiri
+    const laneLabel = (text, y, color) => {
+      const g = sv('g', { class: 'fl-lane' });
+      g.append(sv('text', { x: 8, y: y + 4, class: 'fl-lane-t', fill: color }));
+      g.firstChild.textContent = text;
+      return g;
+    };
+    const lanes = sv('g', {});
+    lanes.append(laneLabel('main', MAIN_Y, C_MAIN), laneLabel('branch kerja', FEAT_Y, C_FEAT));
+    svg.insertBefore(lanes, gEdges);
+    board.appendChild(svg);
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+    host.appendChild(board);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const elEdges = new Map(), elNodes = new Map(), elPills = new Map();
+    const seen = { edges: new Set(), nodes: new Set(), pills: new Set() };
+
+    function draw(k) {
+      const s = soloState(k);
+
+      // ---- edge ----
+      seen.edges = new Set();
+      s.edges.forEach((e) => {
+        seen.edges.add(e.id);
+        const a = s.nodes[e.from], b = s.nodes[e.to];
+        if (!a || !b) return;
+        const ghost = a.ghost || b.ghost;
+        let el = elEdges.get(e.id);
+        if (el) {
+          el.classList.toggle('ghost', ghost);
+        } else {
+          el = edgePath(a, b, e.color);
+          if (ghost) el.classList.add('ghost');
+          gEdges.appendChild(el);
+          elEdges.set(e.id, el);
+        }
+      });
+      elEdges.forEach((el, id) => {
+        if (!seen.edges.has(id)) { el.classList.add('fl-out'); setTimeout(() => el.remove(), 320); elEdges.delete(id); }
+      });
+
+      // ---- node ----
+      seen.nodes = new Set();
+      Object.values(s.nodes).forEach((n) => {
+        seen.nodes.add(n.id);
+        let el = elNodes.get(n.id);
+        if (!el) {
+          el = sv('g', { class: 'fl-node', style: `transform: translate(${n.x}px, ${n.y}px)` });
+          const circle = sv('circle', { r: 9, fill: '#0b1020', stroke: n.color, 'stroke-width': 2.6 });
+          const text = sv('text', { y: 26, class: 'fl-node-t', 'text-anchor': 'middle', fill: '#93a3ba' });
+          text.textContent = n.label;
+          el.append(circle, text);
+          gNodes.appendChild(el);
+          elNodes.set(n.id, el);
+          el.classList.add('fl-in');
+        }
+        el.classList.toggle('ghost', !!n.ghost);
+      });
+      elNodes.forEach((el, id) => {
+        if (!seen.nodes.has(id)) { el.remove(); elNodes.delete(id); }
+      });
+
+      // ---- pill (label branch / remote / tag) ----
+      seen.pills = new Set();
+      Object.values(s.pills).forEach((p) => {
+        seen.pills.add(p.id);
+        const w = Math.max(46, p.text.length * 6.6 + 18);
+        let el = elPills.get(p.id);
+        if (!el) {
+          el = sv('g', { class: 'fl-pill' });
+          el.append(
+            sv('rect', { x: -w / 2, y: -11, width: w, height: 22, rx: 11, fill: 'rgba(11,16,32,.92)', stroke: p.color, 'stroke-width': 1.4 }),
+            sv('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'fl-pill-t', fill: p.color })
+          );
+          gPills.appendChild(el);
+          elPills.set(p.id, el);
+          el.classList.add('fl-in');
+        } else {
+          el.firstElementChild.setAttribute('width', w);
+          el.firstElementChild.setAttribute('x', -w / 2);
+          el.firstElementChild.setAttribute('stroke', p.color);
+          el.lastElementChild.setAttribute('fill', p.color);
+        }
+        el.lastElementChild.textContent = p.text;
+        el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      });
+      elPills.forEach((el, id) => {
+        if (!seen.pills.has(id)) {
+          el.classList.add('fl-out');
+          setTimeout(() => el.remove(), 340);
+          elPills.delete(id);
+        }
+      });
+
+      // ---- caption ----
+      const st = SOLO[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${st.t}`;
+      caption.querySelector('.fl-why').innerHTML = st.why;
+      const cmdEl = caption.querySelector('.fl-cmd');
+      cmdEl.innerHTML = st.cmd ? `<code>${st.cmd}</code>` : '<span class="fl-nocmd">— keadaan awal, belum ada perintah —</span>';
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: SOLO.length, interval: 3200, onShow: draw, param: 'flow' });
+  }
+  window.renderFlowSolo = renderSoloSolo;
+
+  /* =====================================================================
+     2. FLOWTEAM — siklus Pull Request: laptop ⇄ GitHub
+     ===================================================================== */
+  const TEAM = [
+    {
+      t: 'Sinkron dulu, baru mulai',
+      who: 'Kamu',
+      cmd: 'git switch main && git pull --rebase',
+      why: 'Selalu mulai dari main yang paling baru. <code>--rebase</code> menjaga riwayat lokal tetap lurus (tidak ada merge commit sampah dari pull).',
+      cards: [{ side: 'local', title: 'main = main terbaru', note: '✓ siap bikin branch' }],
+    },
+    {
+      t: 'Branch pendek dari main',
+      who: 'Kamu',
+      cmd: 'git switch -c feat/halaman-profil',
+      why: 'Umur branch di tim yang sehat: <b>di bawah 2 hari</b>. Makin lama branch hidup, makin sering main menyentuh baris yang sama, makin sakit konfliknya.',
+      cards: [{ side: 'local', title: 'feat/halaman-profil', note: 'cabang kerja, bukan main' }],
+    },
+    {
+      t: 'Commit kecil berulang',
+      who: 'Kamu',
+      cmd: 'git add -A && git commit -m "feat: kartu profil"',
+      why: 'Commit di branch sendiri bebas: kamu boleh asal commit, nanti dirapikan dengan <code>git rebase -i</code> sebelum minta review (squash "wip" jadi satu commit rapi).',
+      cards: [{ side: 'local', title: '2–3 commit kecil', note: 'boleh berantakan dulu' }],
+    },
+    {
+      t: 'Rapikan riwayat dulu',
+      who: 'Kamu',
+      cmd: 'git rebase -i main   # squash commit "wip"',
+      why: 'Reviewer lebih cepat memahami 1 commit bersih daripada 7 commit "wip". Riwayat yang rapi juga bikin <code>git bisect</code> di kemudian hari berguna.',
+      cards: [{ side: 'local', title: '1 commit bersih', note: 'siap direview' }],
+    },
+    {
+      t: 'Push branch ke GitHub',
+      who: 'Kamu',
+      cmd: 'git push -u origin feat/halaman-profil',
+      why: 'Branch belum masuk main — aman. GitHub menyimpannya sebagai <b>salinan remote</b> dan siap dijadikan Pull Request.',
+      cards: [{ side: 'remote', title: 'origin/feat/halaman-profil', note: 'backup + siap PR' }],
+      wire: 'up',
+    },
+    {
+      t: 'Buka Pull Request',
+      who: 'Kamu',
+      cmd: 'PR #12: "Halaman profil pengguna"',
+      why: 'Isi PR selalu menjawab tiga hal: <b>APA</b> yang berubah, <b>KENAPA</b>, dan <b>cara mengetesnya</b>. PR kecil (&lt; 400 baris) dibaca sungguh-sungguh; PR raksasa cuma di-approve asal.',
+      cards: [{ side: 'remote', title: 'PR #12 dibuka', note: 'deskripsi + screenshot' }],
+    },
+    {
+      t: 'CI & review berjalan',
+      who: 'Otomatis + Reviewer',
+      cmd: 'GitHub Actions · 1 approval',
+      why: 'Build dan tes otomatis jalan di setiap push. Reviewer memberi komentar. Semua ini terjadi <b>di luar laptopmu</b> — kerja kamu yang lain tidak terganggu.',
+      cards: [{ side: 'remote', title: 'CI hijau ✓', note: 'menunggu 1 approval' }],
+    },
+    {
+      t: 'Perbaiki, push lagi',
+      who: 'Kamu',
+      cmd: 'git add -A && git commit --amend && git push --force-with-lease',
+      why: 'Komentar reviewer = commit perbaikan. Karena masih branch sendiri, <code>--force-with-lease</code> aman: dia menolak menimpa kalau ada orang lain yang sudah push ke branch itu. PR ter-update otomatis.',
+      cards: [{ side: 'local', title: 'commit diperbaiki', note: 'amend + force-with-lease' }],
+      wire: 'up',
+    },
+    {
+      t: 'Squash & merge',
+      who: 'Kamu (pemilik PR)',
+      cmd: 'Tombol "Squash and merge"',
+      why: 'Semua commit branch dipadatkan jadi <b>satu commit</b> di main. Hasilnya: riwayat main rapi — satu PR, satu commit, satu baris changelog.',
+      cards: [{ side: 'remote', title: 'main ← feat (squash)', note: '1 PR = 1 commit' }],
+      wire: 'merge',
+    },
+    {
+      t: 'Sinkronkan laptop',
+      who: 'Kamu',
+      cmd: 'git switch main && git pull && git branch -d feat/halaman-profil',
+      why: 'Langkah terakhir yang paling sering dilupakan. Tanpa ini, main lokalmu tertinggal dan besok kamu bikin branch dari kode yang sudah basi.',
+      cards: [{ side: 'local', title: 'main terbaru ✓', note: 'branch kerja dihapus' }],
+      wire: 'down',
+    },
+  ];
+
+  function renderFlowTeam(host) {
+    const wrap = document.createElement('div');
+    wrap.className = 'pr-board';
+    wrap.innerHTML = `
+      <div class="pr-head">
+        <div class="pr-col-label local">💻 Laptopmu</div>
+        <div class="pr-col-label remote">☁️ GitHub</div>
+      </div>
+      <div class="pr-wire"></div>
+      <div class="pr-rows"></div>`;
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+    host.appendChild(wrap);
+
+    const rows = wrap.querySelector('.pr-rows');
+    const wire = wrap.querySelector('.pr-wire');
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const rowEls = [];
+    let built = 0;
+
+    function ensureRows(k) {
+      for (let i = built; i <= k; i++) {
+        const st = TEAM[i];
+        const row = document.createElement('div');
+        row.className = 'pr-row';
+        const mkCard = (c) => `<div class="pr-card ${c.side}">
+            <span class="pr-card-t">${c.title}</span>
+            <span class="pr-card-n">${c.note}</span>
+          </div>`;
+        const local = st.cards.filter((c) => c.side === 'local');
+        const remote = st.cards.filter((c) => c.side === 'remote');
+        row.innerHTML = `
+          <div class="pr-side">${local.map(mkCard).join('')}</div>
+          <div class="pr-mid"><span class="pr-n">${i + 1}</span>${st.wire ? '<span class="pr-arrow">' + (st.wire === 'up' ? '⬆' : st.wire === 'down' ? '⬇' : '⇢') + '</span>' : ''}</div>
+          <div class="pr-side">${remote.map(mkCard).join('')}</div>`;
+        rows.appendChild(row);
+        rowEls.push(row);
+        built = i + 1;
+      }
+    }
+
+    function draw(k) {
+      ensureRows(k);
+      rowEls.forEach((row, n) => {
+        row.classList.toggle('current', n === k);
+        row.classList.toggle('past', n < k);
+      });
+      const cur = rowEls[k];
+      if (cur) {
+        const r = cur.getBoundingClientRect(), pr = wrap.getBoundingClientRect();
+        wire.style.transform = `translateY(${r.top - pr.top + r.height / 2}px)`;
+        wire.classList.toggle('on', !!TEAM[k].wire);
+      }
+      const st = TEAM[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${st.t} <span class="fl-who">${st.who}</span>`;
+      caption.querySelector('.fl-why').innerHTML = st.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${st.cmd}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    const player = mountPlayer(controls, { count: TEAM.length, interval: 3000, onShow: draw, param: 'flowteam' });
+    window.addEventListener('resize', () => draw(player.index));
+    window.__flowRedraw = () => draw(player.index);
+  }
+  window.renderFlowTeam = renderFlowTeam;
+})();

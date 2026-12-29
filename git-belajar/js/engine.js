@@ -336,6 +336,7 @@
       p('  git submodule add <url> <path> | submodule status | submodule update --init', 'dim');
       p('  git tag v1.0.0 | tag -a v1.0.0 -m "rilis" | tag -d v1.0.0 | push --tags', 'dim');
       p('  git blame <file>', 'dim');
+      p('  git rm <file> | rm --cached <file> | clean -fd | clean -n', 'dim');
       p('  shell: ls, cat f, echo "isi" > f, touch f, rm f, clear', 'dim');
     }
 
@@ -415,6 +416,66 @@
         else { p(`fatal: pathspec '${f}' tidak cocok dengan file apa pun`, 'err'); }
       }
       if (added) p(`✓ ${added} file masuk staging area`, 'ok');
+    }
+
+    /* ---------- git rm ---------- */
+    cmd_rm(args, p) {
+      const cached = args.includes('--cached');
+      const force = args.includes('-f') || args.includes('--force');
+      const targets = args.filter((a) => !a.startsWith('-'));
+      if (!targets.length) { p('pemakaian: git rm <file> | git rm --cached <file>', 'err'); return; }
+
+      const tracked = new Set([...Object.keys(this.index), ...Object.keys(this.headTree())]);
+      const pick = [];
+      for (const t of targets) {
+        const hits = [...tracked].filter((f) => f === t || f.startsWith(t.replace(/\/$/, '') + '/'));
+        if (!hits.length) p(`fatal: pathspec '${t}' tidak cocok dengan file apa pun yang dilacak`, 'err');
+        hits.forEach((f) => { if (!pick.includes(f)) pick.push(f); });
+      }
+      if (!pick.length) return;
+
+      let n = 0;
+      for (const f of pick) {
+        if (!force && !cached && (this.workdir[f] || '') !== (this.index[f] || '')) {
+          p(`error: '${f}' punya perubahan yang belum di-stage — simpan dulu (git add) atau paksa dengan -f`, 'err');
+          continue;
+        }
+        delete this.index[f];
+        if (!cached) delete this.workdir[f];
+        p(`rm '${f}'`, 'dim');
+        n++;
+      }
+      if (!n) return;
+      if (cached) {
+        p(`✓ ${n} file dilepas dari Git, tapi tetap ada di folder kerja`, 'ok');
+        p('Status file itu sekarang untracked — Git berhenti mengawasinya. Tambahkan lagi dengan git add kalau perlu.', 'dim');
+      } else {
+        p(`✓ ${n} file dihapus dari folder kerja DAN dicatat sebagai penghapusan di staging`, 'ok');
+        p('Penghapusan belum tersimpan di riwayat sampai kamu: git commit -m "hapus file"', 'dim');
+      }
+    }
+
+    /* ---------- git clean ---------- */
+    cmd_clean(args, p) {
+      const dry = args.includes('-n') || args.includes('--dry-run');
+      const force = args.includes('-f') || args.includes('-fd') || args.includes('-df') || args.includes('--force');
+      // untracked = ada di folder kerja tapi tidak dikenal index
+      const untracked = Object.keys(this.workdir).filter((f) => !(f in this.index));
+      if (!untracked.length) { p('Tidak ada file untracked — tidak ada yang perlu dibersihkan.', 'dim'); return; }
+      if (!force && !dry) {
+        p('fatal: clean.requireForce defaultnya true — pakai git clean -fd (atau -n untuk melihat dulu)', 'err');
+        p(`Ada ${untracked.length} file untracked: ${untracked.join(', ')}`, 'dim');
+        return;
+      }
+      for (const f of untracked) {
+        p((dry ? 'Would remove ' : 'Removing ') + f, 'dim');
+        if (!dry) delete this.workdir[f];
+      }
+      if (dry) p(`(percobaan) ${untracked.length} file akan dihapus — jalankan git clean -fd untuk benar-benar menghapus.`, 'dim');
+      else {
+        p(`✓ ${untracked.length} file untracked dihapus.`, 'ok');
+        p('File yang sudah di-commit TIDAK tersentuh — git clean hanya menyapu yang belum pernah masuk Git.', 'dim');
+      }
     }
 
     cmd_commit(args, p) {
