@@ -3,8 +3,9 @@
 Terakhir diperbarui: sesi animasi `git rebase -i` / squash (tab GitHub).
 
 ## Lokasi & cara jalan
-- Folder: `/Volumes/Jensu-Projects/tools/git-park/git-belajar/`
-  (di disk nama volume = `JensData`, shell cwd = `/Volumes/Jensu-Projects/tools/git-park`)
+- Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
+  (PENTING: volume `JensData` — bukan `JensuData`; `Jensu-Projects` pakai J,
+  `Tools` pakai T kapital. Salah tulis = "No such file or directory".)
 - Isi: `index.html`, `style.css`, `README.md`, `js/{engine.js,graph.js,flow.js,app.js}`
 - Murni static — buka `index.html` langsung, tanpa build/server.
 - Preview untuk screenshot: `cd git-belajar && python3 -m http.server 8777`
