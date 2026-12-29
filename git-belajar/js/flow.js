@@ -844,4 +844,159 @@
     mountPlayer(controls, { count: CONFLICT.length, interval: 3400, onShow: draw, param: 'conflict' });
   }
   window.renderFlowConflict = renderFlowConflict;
+
+  /* =====================================================================
+     5. FLOWSQUASH — git rebase -i: 3 commit berantakan jadi 1
+     ===================================================================== */
+  const SQUASH = [
+    {
+      t: 'Riwayatmu masih berantakan',
+      cmd: 'git log --oneline',
+      why: 'Tiga commit kecil untuk satu fitur: <i>wip</i>, <i>fix typo</i>, <i>tambah tombol</i>. Buat kamu tidak masalah, tapi untuk reviewer di PR itu tiga baris yang membingungkan. Kita mau satu commit yang jelas.',
+    },
+    {
+      t: 'Buka editor interaktif',
+      cmd: 'git rebase -i main',
+      why: 'Git membuka <b>daftar rencana</b> di editor: setiap baris = satu commit, dengan kata kerja di depannya. Belum ada yang berubah — ini baru daftar yang bisa kamu sunting. Simpan apa adanya = riwayat tidak diubah sama sekali.',
+    },
+    {
+      t: 'Ganti pick jadi squash',
+      cmd: 'pick 3f9a2c1 wip\nsquash 8b1d4e7 fix typo\nsquash 5c2a9f0 tambah tombol',
+      why: '<code>pick</code> = pakai apa adanya. <code>squash</code> = <b>lebur ke commit di atasnya</b>. Jadi baris pertama tetap <code>pick</code>, dua sisanya jadi <code>squash</code>. Simpan, tutup editor — Git langsung bekerja.',
+    },
+    {
+      t: 'Git melebur ketiganya',
+      cmd: 'git log --oneline   (1 commit)',
+      why: 'Tiga commit lama dilebur jadi satu commit baru yang isinya <b>gabungan ketiganya</b>. Commit lama tidak dipakai lagi (digambar putus-putus) — itu sebabnya <b>hash-nya berubah</b>. Kalau ada konflik, selesaikan lalu <code>git rebase --continue</code>.',
+    },
+    {
+      t: 'Sekarang siap di-PR',
+      cmd: 'git push --force-with-lease',
+      why: 'Satu commit, pesan jelas, reviewer langsung paham. Aturannya: rebase -i hanya untuk branch <b>milikmu sendiri</b> yang belum dipakai orang lain — karena hash lama diganti, rekanmu akan mendapat riwayat yang tidak cocok. <code>--force-with-lease</code> menolak menimpa kalau ada yang lain sudah push.',
+    },
+  ];
+
+  function renderFlowSquash(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'sq-wrap';
+
+    const graph = document.createElement('div');
+    graph.className = 'sq-graph';
+    graph.innerHTML = `
+      <svg class="sq-svg" viewBox="0 0 480 216" preserveAspectRatio="xMidYMid meet">
+        <text x="34" y="26" class="sq-lane">main</text>
+        <text x="34" y="196" class="sq-lane">feat</text>
+        <path class="sq-e" data-e="ab" d="M62 60 H142"/>
+        <path class="sq-e" data-e="bc1" d="M142 60 C 172 60, 176 150, 208 150"/>
+        <path class="sq-e" data-e="c1c2" d="M228 150 H298"/>
+        <path class="sq-e" data-e="c2c3" d="M318 150 H388"/>
+        <path class="sq-e" data-e="bs" d="M142 60 H208"/>
+        <g class="sq-nodes"></g>
+      </svg>`;
+
+    const todo = document.createElement('div');
+    todo.className = 'sq-todo';
+    todo.innerHTML = `
+      <div class="sq-todo-head">git rebase -i main</div>
+      <div class="sq-todo-body">
+        <div class="sq-todo-list">
+          <div class="sq-line" data-i="0"><span class="kw pick">pick</span> <span class="h">3f9a2c1</span> wip</div>
+          <div class="sq-line" data-i="1"><span class="kw">pick</span> <span class="h">8b1d4e7</span> fix typo</div>
+          <div class="sq-line" data-i="2"><span class="kw">pick</span> <span class="h">5c2a9f0</span> tambah tombol</div>
+        </div>
+        <div class="sq-todo-one">
+          <div class="sq-line done"><span class="kw pick">pick</span> <span class="h">a71c9e4</span> tambah tombol</div>
+          <div class="sq-note">3 commit → 1 commit</div>
+        </div>
+      </div>`;
+
+    wrap.appendChild(graph);
+    wrap.appendChild(todo);
+    host.appendChild(wrap);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const g = graph.querySelector('.sq-nodes');
+    const nodeSvg = (id, x, y, cls, label, sub) => `
+      <g class="sq-n ${cls}" data-n="${id}">
+        <circle cx="${x}" cy="${y}" r="10"/>
+        <text x="${x}" y="${y + 26}" text-anchor="middle" class="sq-lbl">${label}</text>
+        ${sub ? `<text x="${x}" y="${y + 40}" text-anchor="middle" class="sq-sub">${sub}</text>` : ''}
+      </g>`;
+
+    g.innerHTML =
+      nodeSvg('a', 62, 60, 'main', 'A') +
+      nodeSvg('b', 142, 60, 'main', 'B') +
+      nodeSvg('c1', 218, 150, 'feat', 'wip') +
+      nodeSvg('c2', 308, 150, 'feat', 'typo') +
+      nodeSvg('c3', 398, 150, 'feat', 'tombol') +
+      nodeSvg('s', 218, 60, 'new', 'S', 'gabungan');
+
+    const pill = (txt, x, y, cls) => `<g class="sq-pill ${cls}" data-p="${txt}">
+        <rect x="${x - 26}" y="${y - 13}" width="52" height="22" rx="11"/>
+        <text x="${x}" y="${y + 2}" text-anchor="middle">${txt}</text></g>`;
+
+    const pills = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    pills.innerHTML = pill('main', 142, 30, 'pmain') + pill('feat', 398, 120, 'pfeat');
+    graph.querySelector('svg').appendChild(pills);
+
+    function draw(k) {
+      const showTodo = true;
+      const squashed = k === 2;
+      const merged = k >= 3;
+      const done = k >= 4;
+
+      // graph: nodes & edges
+      const setN = (id, on) => {
+        const el = g.querySelector(`[data-n="${id}"]`);
+        if (el) el.classList.toggle('on', on);
+      };
+      const setE = (id, on) => {
+        const el = graph.querySelector(`[data-e="${id}"]`);
+        if (el) el.classList.toggle('on', on);
+      };
+      setN('a', true); setN('b', true);
+      setN('c1', true); setN('c2', true); setN('c3', true);
+      setN('s', merged);
+      setE('ab', true);
+      setE('bc1', !merged); setE('c1c2', !merged); setE('c2c3', !merged);
+      setE('bs', merged);
+      ['c1', 'c2', 'c3'].forEach((id) => g.querySelector(`[data-n="${id}"]`).classList.toggle('ghost', merged));
+      g.querySelector('[data-n="s"]').classList.toggle('on', merged);
+
+      // pills: main di B → pindah ke S setelah squash
+      pills.querySelector('.pmain').classList.toggle('at-s', done);
+      pills.querySelector('.pfeat').classList.toggle('hide', merged);
+
+      // todo list
+      todo.classList.toggle('on', showTodo);
+      todo.classList.toggle('as-log', k === 0);
+      todo.querySelector('.sq-todo-head').textContent = k === 0 ? 'git log --oneline' : 'git rebase -i main';
+      todo.classList.toggle('squashed', squashed);
+      todo.classList.toggle('merged', k >= 3);
+      todo.querySelectorAll('.sq-line[data-i]').forEach((el) => {
+        const i = Number(el.dataset.i);
+        el.classList.toggle('sq', squashed && i >= 1);
+        if (squashed && i >= 1) el.querySelector('.kw').textContent = 'squash';
+      });
+
+      const st = SQUASH[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${st.t}`;
+      caption.querySelector('.fl-why').innerHTML = st.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${st.cmd.replace(/\n/g, '<br>')}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: SQUASH.length, interval: 3600, onShow: draw, param: 'squash' });
+  }
+  window.renderFlowSquash = renderFlowSquash;
 })();

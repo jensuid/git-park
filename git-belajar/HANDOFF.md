@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi animasi tab Konsep (merge vs rebase).
+Terakhir diperbarui: sesi animasi `git rebase -i` / squash (tab GitHub).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/Jensu-Projects/tools/git-park/git-belajar/`
@@ -25,15 +25,36 @@ Terakhir diperbarui: sesi animasi tab Konsep (merge vs rebase).
 - `js/flow.js` — animasi: `renderFlowSolo(host)` (SVG DAG 11 langkah),
   `renderFlowTeam(host)` (papan 2 kolom 💻/☁️, 10 langkah satu Pull Request), dan
   `renderFlowDuel(host)` (merge vs rebase berdampingan, 5 langkah, tab Konsep),
+  `renderFlowConflict(host)` (konflik merge, 5 langkah, tab Workflow tim), dan
+  `renderFlowSquash(host)` (rebase -i / squash, 5 langkah, tab GitHub),
   plus `mountPlayer()` (◀ / ▶ Putar / ▶, penghitung "N / total", dot yang bisa diklik).
-  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel')`.
+  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
   Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: animasi konflik merge (tab Workflow · tim)
+### Sesi ini: animasi `git rebase -i` / squash (tab 3 · GitHub)
+1. Section **"🎬 Animasi: `git rebase -i` — 3 commit jadi 1"** di tab **3 · GitHub**,
+   setelah `Merge vs Squash vs Rebase` dan sebelum `.gitignore`
+   — `<div class="flow-card" id="flowSquash">`.
+2. `js/flow.js`: `SQUASH[]` (5 langkah) + `renderFlowSquash(host)`; graf SVG
+   (main A→B, branch A–B–wip–typo–tombol) + panel kanan `.sq-todo` yang berubah
+   peran: langkah 1 `git log --oneline` (kata kerja disembunyikan lewat `.as-log`),
+   langkah 2+ jadi daftar `pick`, langkah 3 dua baris jadi `squash`, langkah 4+
+   menyusut jadi satu baris + "3 commit → 1 commit". Node lama jadi `.ghost`
+   (putus-putus), node `S` muncul, pill `main` geser lewat
+   `.sq-pill.at-s { transform: translate(76px, 0) }`.
+   Deep-link: `?tab=github&squash=3`.
+3. `js/app.js`: `flowDone.squash` + `ensureFlow('squash')` saat tab `github` tampil.
+4. `style.css`: blok `.sq-*` (grid 1.15fr/1fr → 1 kolom ≤760px).
+5. Verifikasi: `node --check` OK; screenshot langkah 1,3,4,5 bersih; lebar 414px
+   dicek lewat probe iframe (`scrollWidth 414`, `over: []`). Dua bug ketemu saat
+   screenshot: pill `main` salah geser (translate -76px/46px → 76px/0) dan panel
+   todo hilang di langkah terakhir (bikin layout goyang).
+
+### Sesi sebelumnya: animasi konflik merge (tab Workflow · tim)
 1. Section **"🎬 Animasi: menyelesaikan konflik merge"** (5 langkah) sebelum
    "Rilis, hotfix, dan konflik" di panel **tim** — `<div class="flow-card" id="flowConflict">`.
 2. `js/flow.js`: `CONFLICT[]` + `renderFlowConflict(host)`; dua panel kode
@@ -105,6 +126,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,
 `?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
 (lompat ke langkah animasi), `?duel=<1..5>` (langkah merge vs rebase),
+`?conflict=<1..5>` (langkah konflik merge), `?squash=<1..5>` (langkah `rebase -i`),
 `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.

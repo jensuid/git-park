@@ -19,6 +19,9 @@
     $$('.tab-page').forEach((p) => p.classList.toggle('active', p.id === name));
     $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (name === 'github' && window.flowEnsure) {
+      setTimeout(() => window.flowEnsure('squash'), 0);
+    }
     if (name === 'workflow' && window.flowEnsure) {
       setTimeout(() => window.flowEnsure('solo'), 0);
       setTimeout(() => window.flowEnsure('team'), 0);
@@ -1259,11 +1262,15 @@
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false, duel: false, conflict: false };
+  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false };
   function ensureFlow(which) {
     if (which === 'conflict' && !flowDone.conflict && window.renderFlowConflict && $('#flowConflict')) {
       flowDone.conflict = true;
       window.renderFlowConflict($('#flowConflict'));
+    }
+    if (which === 'squash' && !flowDone.squash && window.renderFlowSquash && $('#flowSquash')) {
+      flowDone.squash = true;
+      window.renderFlowSquash($('#flowSquash'));
     }
     if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
       flowDone.duel = true;

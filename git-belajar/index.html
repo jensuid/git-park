@@ -295,6 +295,13 @@ git push -u origin main</code></pre>
   </div>
   <p class="sec-sub">Aturannya: <b>rebase</b> hanya untuk branch milikmu sendiri yang belum dibagikan. Histori yang sudah di-push dan dipakai orang lain jangan di-rebase — pakai <b>merge</b> atau <b>revert</b>. Semua sudah bisa kamu coba di tab <button class="link-btn" data-goto="simulator">Simulator</button>.</p>
 
+  <h2 class="sec-title">🎬 Animasi: <code>git rebase -i</code> — 3 commit jadi 1</h2>
+  <p class="sec-sub">
+    Commit kecil-kecil seperti <i>wip</i> dan <i>fix typo</i> bikin PR susah dibaca. Tekan <b>▶ Putar</b> dan lihat
+    bagaimana daftar <code>pick</code> diubah jadi <code>squash</code> — tiga commit melebur jadi satu.
+  </p>
+  <div class="flow-card" id="flowSquash"></div>
+
   <h2 class="sec-title">.gitignore — file yang tidak usah dicatat</h2>
   <pre class="code-block"><code>node_modules/
 .env
