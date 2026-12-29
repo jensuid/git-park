@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi animasi tab Workflow (solo + tim).
+Terakhir diperbarui: sesi animasi tab Konsep (merge vs rebase).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/Jensu-Projects/tools/git-park/git-belajar/`
@@ -22,15 +22,28 @@ Terakhir diperbarui: sesi animasi tab Workflow (solo + tim).
   `run(line)` mengembalikan `p.out`.
 - `js/graph.js` — `GitGraph.render(container, sim)`: SVG DAG, lane berwarna,
   pill branch/remote/tag, `HEAD→`.
-- `js/flow.js` — animasi tab Workflow: `renderFlowSolo(host)` (SVG DAG 11 langkah)
-  dan `renderFlowTeam(host)` (papan 2 kolom 💻/☁️, 10 langkah satu Pull Request),
+- `js/flow.js` — animasi: `renderFlowSolo(host)` (SVG DAG 11 langkah),
+  `renderFlowTeam(host)` (papan 2 kolom 💻/☁️, 10 langkah satu Pull Request), dan
+  `renderFlowDuel(host)` (merge vs rebase berdampingan, 5 langkah, tab Konsep),
   plus `mountPlayer()` (◀ / ▶ Putar / ▶, penghitung "N / total", dot yang bisa diklik).
-  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team')`.
+  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
   Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
+
+### Sesi ini: duel merge vs rebase (tab 1 · Konsep)
+1. Section baru **"🔀 Merge vs 📏 Rebase"** di akhir tab Konsep, di atas tombol
+   "Lanjut: coba simulator" — `<div class="flow-card" id="flowDuel">`.
+2. Dua graf SVG berdampingan (`.duel` grid 2 kolom, jadi 1 kolom di ≤700px):
+   kiri merge (commit M dengan 2 parent), kanan rebase (C/D lama jadi bayangan
+   putus-putus, lahir C′/D′, lalu main fast-forward ke D′). 5 langkah sinkron.
+3. Tiap panel punya baris status sendiri (`.duel-say`) + caption bersama.
+4. Deep-link: `?tab=konsep&duel=3`.
+5. JEBAKAN: `.fl-svg` punya `min-width: 520px` (untuk scroll horizontal di
+   Workflow). Di duel itu bikin graf meluber — ditimpa `.duel-svg { min-width: 0 }`
+   plus `.duel-side { min-width: 0 }` supaya kolom grid mau menyusut.
 
 ### Sesi ini: animasi tab Workflow
 1. **Animasi solo** (`#flowSolo`) — 11 langkah dalam grafik SVG: main sehat →
@@ -72,7 +85,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,
 `?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
-(lompat ke langkah animasi), `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
+(lompat ke langkah animasi), `?duel=<1..5>` (langkah merge vs rebase),
+`?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.
 
@@ -88,7 +102,6 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   390), bukan overflow — sudah diukur dengan probe.
 
 ## Kandidat langkah berikutnya
-- Animasi tab Konsep (cabang vs merge vs rebase) dengan pemutar langkah yang sama.
 - Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git push --force-with-lease`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).

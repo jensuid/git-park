@@ -23,6 +23,7 @@
       setTimeout(() => window.flowEnsure('solo'), 0);
       setTimeout(() => window.flowEnsure('team'), 0);
     }
+    if (name === 'konsep' && window.flowEnsure) setTimeout(() => window.flowEnsure('duel'), 0);
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
@@ -1257,8 +1258,12 @@
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false };
+  const flowDone = { solo: false, team: false, duel: false };
   function ensureFlow(which) {
+    if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
+      flowDone.duel = true;
+      window.renderFlowDuel($('#flowDuel'));
+    }
     if (which === 'solo' && !flowDone.solo && window.renderFlowSolo && $('#flowSolo')) {
       flowDone.solo = true;
       window.renderFlowSolo($('#flowSolo'));

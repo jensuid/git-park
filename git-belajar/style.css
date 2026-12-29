@@ -657,3 +657,18 @@ ul.clean li { margin: .4em 0; }
   .pr-card-n { font-size: 11px; }
   .fl-dots { margin-left: 0; }
 }
+
+/* ---------- duel merge vs rebase (tab Konsep) ---------- */
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.duel-side {
+  min-width: 0;
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 8px;
+  background: rgba(255, 255, 255, .02);
+}
+.duel-head { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; }
+.duel-say { font-family: var(--mono); font-size: 11.5px; color: #8ea2b8; min-height: 30px; margin: 4px 0 2px; }
+.duel-svg { min-width: 0; max-width: 100%; }
+@media (max-width: 700px) {
+  .duel { grid-template-columns: 1fr; }
+  .duel-say { min-height: 0; }
+}

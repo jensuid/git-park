@@ -503,4 +503,231 @@
     window.__flowRedraw = () => draw(player.index);
   }
   window.renderFlowTeam = renderFlowTeam;
+
+  /* =====================================================================
+     3. FLOWDUEL — merge vs rebase, dua graf berdampingan (tab Konsep)
+     ===================================================================== */
+  const MERGE_SIDE = [
+    (s) => {                          // 1. titik awal
+      s.node('m1', 46, 62, 'A', C_MAIN);
+      s.node('m2', 120, 62, 'B', C_MAIN);
+      s.node('f1', 196, 132, 'C', C_FEAT);
+      s.node('f2', 272, 132, 'D', C_FEAT);
+      s.edge('m1', 'm2', C_MAIN);
+      s.edge('m2', 'f1', C_FEAT);
+      s.edge('f1', 'f2', C_FEAT);
+      s.pill('main', 'main', 120, 28, C_MAIN);
+      s.pill('feat', 'feat', 272, 100, C_FEAT);
+    },
+    (s) => {                          // 2. main jalan terus
+      s.node('m3', 196, 62, 'E', C_MAIN);
+      s.edge('m2', 'm3', C_MAIN);
+      s.pill('main', 'main', 196, 28, C_MAIN);
+    },
+    (s) => {                          // 3. merge commit
+      s.node('mg', 300, 62, 'M', C_MAIN);
+      s.edge('m3', 'mg', C_MAIN);
+      s.edge('f2', 'mg', C_FEAT);
+      s.pill('feat', 'feat', 272, 170, C_FEAT);
+    },
+    (s) => {                          // 4. hasil: main menunjuk M
+      s.pill('main', 'main', 300, 28, C_MAIN);
+      s.pill('feat', 'feat', 272, 170, C_FEAT);
+    },
+    (s) => { s.pill('note', 'gabung · riwayat bercabang', 200, 214, '#93a3ba'); },
+  ];
+
+  const REBASE_SIDE = [
+    (s) => {
+      s.node('m1', 46, 62, 'A', C_MAIN);
+      s.node('m2', 120, 62, 'B', C_MAIN);
+      s.node('f1', 196, 132, 'C', C_FEAT);
+      s.node('f2', 272, 132, 'D', C_FEAT);
+      s.edge('m1', 'm2', C_MAIN);
+      s.edge('m2', 'f1', C_FEAT);
+      s.edge('f1', 'f2', C_FEAT);
+      s.pill('main', 'main', 120, 28, C_MAIN);
+      s.pill('feat', 'feat', 272, 100, C_FEAT);
+    },
+    (s) => {
+      s.node('m3', 196, 62, 'E', C_MAIN);
+      s.edge('m2', 'm3', C_MAIN);
+      s.pill('main', 'main', 196, 28, C_MAIN);
+    },
+    (s) => {                          // 3. commit lama jadi bayangan, lahir C' D'
+      s.ghost('f1'); s.ghost('f2');
+      s.node('r1', 272, 62, "C'", C_FEAT);
+      s.node('r2', 348, 62, "D'", C_FEAT);
+      s.edge('m3', 'r1', C_FEAT);
+      s.edge('r1', 'r2', C_FEAT);
+      s.pill('feat', 'feat', 348, 28, C_FEAT);
+    },
+    (s) => {                          // 4. main tinggal fast-forward ke D'
+      s.remove('feat');
+      s.pill('main', 'main', 348, 28, C_MAIN);
+    },
+    (s) => { s.pill('note', 'gabung · riwayat lurus', 200, 214, '#93a3ba'); },
+  ];
+
+  const DUEL = [
+    {
+      t: 'Titik awal: kamu bercabang dari main',
+      cmd: 'git switch -c feat && git commit',
+      why: 'Kedua panel mulai dari keadaan yang <b>sama persis</b>: main punya <code>A–B</code>, branch <code>feat</code> punya <code>C–D</code> yang bercabang dari <code>B</code>. Bedanya nanti cuma di cara menyatukan kembali.',
+      say: { merge: 'Cabang dibuat di B.', rebase: 'Cabang dibuat di B.' },
+    },
+    {
+      t: 'Sementara kamu bekerja, main berjalan',
+      cmd: '(orang lain) git commit → E',
+      why: 'Inilah yang bikin semua urusan ribet: <code>main</code> tidak pernah berhenti. Sekarang riwayatmu <b>tidak lagi berangkat dari ujung main</b>, jadi harus disambungkan.',
+      say: { merge: 'main sekarang di E.', rebase: 'main sekarang di E.' },
+    },
+    {
+      t: 'Sekarang pilih cara menyatukan',
+      cmd: 'merge: git merge feat   ·   rebase: git rebase main',
+      why: '<b>Merge</b> membuat satu commit baru <code>M</code> dengan <b>dua parent</b> (E dan D) — riwayat bercabang, tapi tidak ada commit yang diubah. <b>Rebase</b> <i>memindahkan</i> commit C dan D: isinya sama, tapi "ayahnya" diganti jadi E, sehingga lahir commit baru <code>C′</code> dan <code>D′</code> (yang lama dibuang).',
+      say: { merge: 'M menyatukan E + D (2 parent).', rebase: 'C, D ditulis ulang di atas E.' },
+    },
+    {
+      t: 'Bentuk riwayatnya berbeda',
+      cmd: 'merge: main menunjuk M   ·   rebase: main tinggal fast-forward ke D′',
+      why: 'Merge menyisipkan commit <code>M</code> ke main. Rebase tidak menambah commit gabungan sama sekali — main cukup <b>maju</b> (fast-forward) ke <code>D′</code>. Satu catatan penting: hash <code>C′</code>/<code>D′</code> <b>berbeda</b> dari aslinya, jadi rebase jangan dipakai pada branch yang sudah dipakai orang lain.',
+      say: { merge: 'main = A–B–E–M, C–D tetap terlihat.', rebase: 'main = A–B–E–C′–D′ (satu garis).' },
+    },
+    {
+      t: 'Aturan praktisnya',
+      cmd: 'rebasa branch sendiri, merge branch bersama',
+      why: 'Pakai <b>rebase</b> untuk merapikan branch pribadi sebelum minta review (history jadi lurus & mudah dibaca <code>git log --oneline --graph</code>). Pakai <b>merge</b> saat menggabungkan ke <code>main</code> atau branch yang sudah dipakai bersama, karena merge tidak mengubah commit yang sudah ada.',
+      say: { merge: 'Aman untuk branch bersama.', rebase: 'Rapi untuk branch pribadi.' },
+    },
+  ];
+
+  function duelState(side, k) {
+    const s = {
+      nodes: {}, edges: [], pills: {},
+      node(id, x, y, label, color) { s.nodes[id] = { id, x, y, label, color, ghost: false }; return s; },
+      edge(from, to, color) { s.edges.push({ id: from + '>' + to, from, to, color }); return s; },
+      pill(id, text, x, y, color) { s.pills[id] = { id, text, x, y, color }; return s; },
+      ghost(id) { if (s.nodes[id]) s.nodes[id].ghost = true; return s; },
+      remove(id) { delete s.pills[id]; return s; },
+    };
+    const list = side === 'merge' ? MERGE_SIDE : REBASE_SIDE;
+    for (let i = 0; i <= k; i++) list[i](s);
+    return s;
+  }
+
+  function renderFlowDuel(host) {
+    const wrap = document.createElement('div');
+    wrap.className = 'duel';
+    const SIDES = [
+      { key: 'merge', title: '🔀 Merge', note: 'satu commit gabungan, riwayat bercabang', color: C_MAIN },
+      { key: 'rebase', title: '📏 Rebase', note: 'commit ditulis ulang, riwayat lurus', color: C_FEAT },
+    ];
+    wrap.innerHTML = SIDES.map((s) => `
+      <div class="duel-side" data-side="${s.key}">
+        <div class="duel-head" style="color:${s.color}">${s.title}</div>
+        <div class="duel-say"></div>
+      </div>`).join('');
+
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+    host.appendChild(wrap);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const maps = {};
+    SIDES.forEach((side) => {
+      const box = wrap.querySelector(`[data-side="${side.key}"]`);
+      const svg = sv('svg', { class: 'fl-svg duel-svg', viewBox: '0 0 400 236', preserveAspectRatio: 'xMidYMid meet' });
+      const gEdges = sv('g', {}), gNodes = sv('g', {}), gPills = sv('g', {});
+      svg.append(gEdges, gNodes, gPills);
+      box.appendChild(svg);
+      maps[side.key] = { svg, gEdges, gNodes, gPills, edges: new Map(), nodes: new Map(), pills: new Map(), say: box.querySelector('.duel-say') };
+    });
+
+    function drawSide(key, k) {
+      const m = maps[key];
+      const s = duelState(key, k);
+
+      const seenE = new Set();
+      s.edges.forEach((e) => {
+        seenE.add(e.id);
+        const a = s.nodes[e.from], b = s.nodes[e.to];
+        if (!a || !b) return;
+        const ghost = a.ghost || b.ghost;
+        let el = m.edges.get(e.id);
+        if (el) el.classList.toggle('ghost', ghost);
+        else {
+          el = edgePath(a, b, e.color);
+          if (ghost) el.classList.add('ghost');
+          m.gEdges.appendChild(el);
+          m.edges.set(e.id, el);
+        }
+      });
+      m.edges.forEach((el, id) => { if (!seenE.has(id)) { el.classList.add('fl-out'); setTimeout(() => el.remove(), 320); m.edges.delete(id); } });
+
+      const seenN = new Set();
+      Object.values(s.nodes).forEach((n) => {
+        seenN.add(n.id);
+        let el = m.nodes.get(n.id);
+        if (!el) {
+          el = sv('g', { class: 'fl-node', style: `transform: translate(${n.x}px, ${n.y}px)` });
+          const c = sv('circle', { r: 8, fill: '#0b1020', stroke: n.color, 'stroke-width': 2.4 });
+          const t = sv('text', { y: 24, class: 'fl-node-t', 'text-anchor': 'middle', fill: '#93a3ba' });
+          t.textContent = n.label;
+          el.append(c, t);
+          m.gNodes.appendChild(el);
+          m.nodes.set(n.id, el);
+          el.classList.add('fl-in');
+        }
+        el.classList.toggle('ghost', !!n.ghost);
+      });
+      m.nodes.forEach((el, id) => { if (!seenN.has(id)) { el.remove(); m.nodes.delete(id); } });
+
+      const seenP = new Set();
+      Object.values(s.pills).forEach((p) => {
+        seenP.add(p.id);
+        const w = Math.max(42, p.text.length * 6.2 + 16);
+        let el = m.pills.get(p.id);
+        if (!el) {
+          el = sv('g', { class: 'fl-pill' });
+          el.append(
+            sv('rect', { x: -w / 2, y: -10, width: w, height: 20, rx: 10, fill: 'rgba(11,16,32,.92)', stroke: p.color, 'stroke-width': 1.3 }),
+            sv('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'fl-pill-t', fill: p.color })
+          );
+          m.gPills.appendChild(el);
+          m.pills.set(p.id, el);
+          el.classList.add('fl-in');
+        } else {
+          el.firstElementChild.setAttribute('width', w);
+          el.firstElementChild.setAttribute('x', -w / 2);
+          el.firstElementChild.setAttribute('stroke', p.color);
+          el.lastElementChild.setAttribute('fill', p.color);
+        }
+        el.lastElementChild.textContent = p.text;
+        el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      });
+      m.pills.forEach((el, id) => { if (!seenP.has(id)) { el.classList.add('fl-out'); setTimeout(() => el.remove(), 340); m.pills.delete(id); } });
+
+      m.say.innerHTML = DUEL[k].say[key];
+    }
+
+    function draw(k) {
+      SIDES.forEach((side) => drawSide(side.key, k));
+      const st = DUEL[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${st.t}`;
+      caption.querySelector('.fl-why').innerHTML = st.why;
+      caption.querySelector('.fl-cmd').innerHTML = st.cmd ? `<code>${st.cmd}</code>` : '';
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: DUEL.length, interval: 3600, onShow: draw, param: 'duel' });
+  }
+  window.renderFlowDuel = renderFlowDuel;
 })();
