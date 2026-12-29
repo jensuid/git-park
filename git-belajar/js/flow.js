@@ -999,4 +999,140 @@
     mountPlayer(controls, { count: SQUASH.length, interval: 3600, onShow: draw, param: 'squash' });
   }
   window.renderFlowSquash = renderFlowSquash;
+
+  /* =====================================================================
+     6. FLOWBISECT — cari commit penyebab bug dengan git bisect
+     ===================================================================== */
+  const BISECT = [
+    {
+      t: 'Bug muncul, tapi kamu tidak tahu sejak kapan',
+      cmd: 'v1.0 aman · rilis sekarang rusak (8 commit di antaranya)',
+      why: 'Cek satu per satu berarti 8 kali checkout, build, dan tes. <b>git bisect</b> melakukan pencarian biner: setiap tes membuang <b>setengah</b> kemungkinan, jadi 8 commit selesai dalam <b>3 tes</b>.',
+    },
+    {
+      t: 'Mulai bisect, tunjuk yang jahat dan yang baik',
+      cmd: 'git bisect start\ngit bisect bad\ngit bisect good v1.0',
+      why: '<code>bad</code> = commit sekarang (kamu sedang di situ, bug-nya ada). <code>good</code> = commit terakhir yang kamu yakin masih aman. Git langsung <i>checkout</i> commit di tengah rentang — itu yang mau kamu tes.',
+    },
+    {
+      t: 'Tes commit tengah — ternyata masih bagus',
+      cmd: 'git bisect good',
+      why: 'Karena commit tengah itu <b>bagus</b>, bug-nya pasti lahir <b>sesudah</b> ini. Semua commit di kirinya langsung dicoret. Rentang kandidat tinggal separuh, dan Git otomatis checkout titik tengah yang baru.',
+    },
+    {
+      t: 'Tes lagi — kali ini rusak',
+      cmd: 'git bisect bad',
+      why: 'Kali ini bug-nya ada di commit ini, jadi pelakunya <b>di antara</b> commit terakhir yang bagus dan commit ini. Rentang menyusut lagi. Perhatikan: kamu tidak pernah menebak — kamu hanya menjawab "ada bug" atau "tidak".',
+    },
+    {
+      t: 'Pelakunya ketemu, lalu keluar dari mode bisect',
+      cmd: 'git bisect reset\ngit show <commit pelakunya>',
+      why: 'Git mengumumkan "<i>… is the first bad commit</i>" lengkap dengan penulis dan pesannya. <code>git bisect reset</code> mengembalikanmu ke branch semula — jangan lupa ini, kalau tidak kamu tertinggal dalam mode bisect.',
+    },
+  ];
+
+  const BS_X = (i) => 62 + i * 68;   // i = 0..7
+  const BS_Y = 82;
+
+  function renderFlowBisect(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const board = document.createElement('div');
+    board.className = 'bs-board';
+    board.innerHTML = `
+      <svg class="bs-svg" viewBox="0 0 620 154" preserveAspectRatio="xMidYMid meet">
+        <g class="bs-range"><rect class="bs-range-bar" rx="9"/><text class="bs-range-t" text-anchor="middle"></text></g>
+        <text class="bs-flag good" x="${BS_X(0)}" y="20" text-anchor="middle">v1.0 ✓</text>
+        <text class="bs-flag bad" x="${BS_X(7)}" y="20" text-anchor="middle">sekarang ✗</text>
+        <path class="bs-probe" d=""/>
+        <g class="bs-nodes"></g>
+      </svg>`;
+
+    host.appendChild(board);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const g = board.querySelector('.bs-nodes');
+    for (let i = 0; i < 8; i++) {
+      const x = BS_X(i);
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      el.setAttribute('class', 'bs-n');
+      el.setAttribute('data-i', i);
+      el.innerHTML = `
+        <circle cx="${x}" cy="${BS_Y}" r="11"/>
+        <text class="bs-lbl" x="${x}" y="${BS_Y + 28}" text-anchor="middle">c${i + 1}</text>
+        <text class="bs-st" x="${x}" y="${BS_Y + 42}" text-anchor="middle"></text>`;
+      g.appendChild(el);
+    }
+
+    const rangeBar = board.querySelector('.bs-range-bar');
+    const rangeT = board.querySelector('.bs-range-t');
+    const probe = board.querySelector('.bs-probe');
+
+    // status tiap langkah: good/bad/unknown + probe index
+    const PLAN = [
+      { test: {}, probe: -1, from: 1, to: 7 },
+      { test: {}, probe: 4, from: 1, to: 7 },
+      { test: { 4: 'good' }, probe: 6, from: 5, to: 7 },
+      { test: { 4: 'good', 6: 'bad' }, probe: 5, from: 5, to: 6 },
+      { test: { 4: 'good', 6: 'bad', 5: 'good' }, probe: -1, from: 6, to: 6, culprit: 6 },
+    ];
+
+    function draw(k) {
+      const plan = PLAN[k];
+      const st = Object.assign({ 0: 'good', 7: 'bad' }, plan.test);
+
+      board.querySelectorAll('.bs-n').forEach((el) => {
+        const i = Number(el.dataset.i);
+        const s = st[i];
+        const inRange = i >= plan.from && i <= plan.to;
+        const isCulprit = plan.culprit === i;
+        el.classList.toggle('good', s === 'good');
+        el.classList.toggle('bad', s === 'bad' || isCulprit);
+        el.classList.toggle('elim', !inRange && plan.culprit !== i);
+        el.classList.toggle('probe', i === plan.probe);
+        el.classList.toggle('culprit', isCulprit);
+        const txt = el.querySelector('.bs-st');
+        txt.textContent = isCulprit ? 'PELAKU' : (s === 'good' ? 'good' : (s === 'bad' ? 'bad' : ''));
+      });
+
+      // range bar
+      const x1 = BS_X(plan.from) - 24, x2 = BS_X(plan.to) + 24;
+      rangeBar.setAttribute('x', x1);
+      rangeBar.setAttribute('y', 38);
+      rangeBar.setAttribute('width', Math.max(48, x2 - x1));
+      rangeBar.setAttribute('height', 14);
+      rangeT.setAttribute('x', (x1 + x2) / 2);
+      rangeT.setAttribute('y', 34);
+      const n = plan.to - plan.from + 1;
+      rangeT.textContent = plan.culprit === undefined
+        ? `kandidat: ${n} commit`
+        : 'selesai — 1 commit terbukti';
+
+      // probe marker
+      if (plan.probe >= 0) {
+        const px = BS_X(plan.probe);
+        probe.setAttribute('d', `M ${px - 8} 56 L ${px + 8} 56 L ${px} 70 Z`);
+        probe.classList.add('on');
+      } else {
+        probe.classList.remove('on');
+      }
+
+      const s = BISECT[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${s.t}`;
+      caption.querySelector('.fl-why').innerHTML = s.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${s.cmd.replace(/\n/g, '<br>')}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: BISECT.length, interval: 3600, onShow: draw, param: 'bisect' });
+  }
+  window.renderFlowBisect = renderFlowBisect;
 })();

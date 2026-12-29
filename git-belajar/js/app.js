@@ -26,7 +26,10 @@
       setTimeout(() => window.flowEnsure('solo'), 0);
       setTimeout(() => window.flowEnsure('team'), 0);
     }
-    if (name === 'konsep' && window.flowEnsure) setTimeout(() => window.flowEnsure('duel'), 0);
+    if (name === 'konsep' && window.flowEnsure) {
+      setTimeout(() => window.flowEnsure('duel'), 0);
+      setTimeout(() => window.flowEnsure('bisect'), 0);
+    }
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
@@ -1262,7 +1265,7 @@
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false };
+  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false, bisect: false };
   function ensureFlow(which) {
     if (which === 'conflict' && !flowDone.conflict && window.renderFlowConflict && $('#flowConflict')) {
       flowDone.conflict = true;
@@ -1271,6 +1274,10 @@
     if (which === 'squash' && !flowDone.squash && window.renderFlowSquash && $('#flowSquash')) {
       flowDone.squash = true;
       window.renderFlowSquash($('#flowSquash'));
+    }
+    if (which === 'bisect' && !flowDone.bisect && window.renderFlowBisect && $('#flowBisect')) {
+      flowDone.bisect = true;
+      window.renderFlowBisect($('#flowBisect'));
     }
     if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
       flowDone.duel = true;

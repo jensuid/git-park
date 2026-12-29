@@ -785,3 +785,28 @@ ul.clean li { margin: .4em 0; }
 
 .sq-todo.as-log .sq-line .kw { display: none; }
 .sq-todo.as-log .sq-todo-head { color: #6ee7b7; }
+
+/* ---------- animasi git bisect ---------- */
+.bs-board { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); margin-top: 4px; }
+.bs-svg { display: block; width: 100%; height: auto; }
+.bs-n circle { fill: #0b1020; stroke: #475569; stroke-width: 2.5; transition: fill .3s ease, stroke .3s ease, opacity .3s ease; }
+.bs-n .bs-lbl { font-family: var(--mono); font-size: 11px; fill: #cbd5e1; }
+.bs-n .bs-st { font-family: var(--sans); font-size: 9.5px; fill: #64748b; }
+.bs-n { transition: opacity .3s ease; }
+.bs-n.elim { opacity: .3; }
+.bs-n.good circle { stroke: #34d399; fill: #0f1f1a; }
+.bs-n.good .bs-st { fill: #34d399; }
+.bs-n.bad circle { stroke: #f87171; fill: #25111a; }
+.bs-n.bad .bs-st { fill: #f87171; }
+.bs-n.probe circle { stroke: #fbbf24; fill: #1d1a0a; stroke-dasharray: 0; }
+.bs-n.culprit circle { stroke: #f87171; fill: #2a1017; stroke-width: 3.5; }
+.bs-n.culprit .bs-lbl { fill: #fca5a5; font-weight: 700; }
+.bs-n.culprit .bs-st { fill: #f87171; font-weight: 700; }
+.bs-flag { font-family: var(--mono); font-size: 10px; }
+.bs-flag.good { fill: #34d399; }
+.bs-flag.bad { fill: #f87171; }
+.bs-range-bar { fill: rgba(96, 165, 250, .1); stroke: #60a5fa; stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 5 4;
+  transition: x .35s ease, width .35s ease; }
+.bs-range-t { font-family: var(--mono); font-size: 10px; fill: #93c5fd; transition: x .35s ease; }
+.bs-probe { fill: #fbbf24; opacity: 0; transition: opacity .25s ease, d .3s ease; }
+.bs-probe.on { opacity: 1; }

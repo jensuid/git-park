@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi animasi `git rebase -i` / squash (tab GitHub).
+Terakhir diperbarui: sesi animasi `git bisect` (tab Konsep).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
@@ -27,16 +27,31 @@ Terakhir diperbarui: sesi animasi `git rebase -i` / squash (tab GitHub).
   `renderFlowTeam(host)` (papan 2 kolom 💻/☁️, 10 langkah satu Pull Request), dan
   `renderFlowDuel(host)` (merge vs rebase berdampingan, 5 langkah, tab Konsep),
   `renderFlowConflict(host)` (konflik merge, 5 langkah, tab Workflow tim), dan
-  `renderFlowSquash(host)` (rebase -i / squash, 5 langkah, tab GitHub),
+  `renderFlowSquash(host)` (rebase -i / squash, 5 langkah, tab GitHub), dan
+  `renderFlowBisect(host)` (git bisect, 5 langkah, tab Konsep),
   plus `mountPlayer()` (◀ / ▶ Putar / ▶, penghitung "N / total", dot yang bisa diklik).
-  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash')`.
+  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash'|'bisect')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
   Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: animasi `git rebase -i` / squash (tab 3 · GitHub)
+### Sesi ini: animasi `git bisect` (tab 1 · Konsep)
+1. Section **"🎬 Animasi: `git bisect` — cari commit perusak"** di tab **1 · Konsep**,
+   tepat sebelum "Siklus hidup status file" — `<div class="flow-card" id="flowBisect">`.
+2. `js/flow.js`: `BISECT[]` (5 langkah) + `renderFlowBisect(host)`; satu SVG berisi 8
+   node commit `c1..c8`, penanda `v1.0 ✓` dan `sekarang ✗`, bar rentang kandidat
+   (`.bs-range-bar`), dan panah probe (`.bs-probe`, segitiga di atas node yang dites).
+   Tabel `PLAN[]` menentukan status tiap langkah: probe c5 (good) → probe c7 (bad)
+   → probe c6 (good) → pelaku c7 (`.culprit`, teks PELAKU). Deep-link:
+   `?tab=konsep&bisect=4`.
+3. `js/app.js`: `flowDone.bisect` + `ensureFlow('bisect')` saat tab `konsep` tampil.
+4. `style.css`: blok `.bs-*` (bar rentang beranimasi lewat transisi `x`/`width`).
+5. Verifikasi: `node --check` OK; screenshot langkah 1,4,5 bersih; lebar 414px
+   dicek lewat probe iframe (`scrollWidth 414`, `over: []`).
+
+### Sesi sebelumnya: animasi `git rebase -i` / squash (tab 3 · GitHub)
 1. Section **"🎬 Animasi: `git rebase -i` — 3 commit jadi 1"** di tab **3 · GitHub**,
    setelah `Merge vs Squash vs Rebase` dan sebelum `.gitignore`
    — `<div class="flow-card" id="flowSquash">`.
@@ -128,6 +143,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 `?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
 (lompat ke langkah animasi), `?duel=<1..5>` (langkah merge vs rebase),
 `?conflict=<1..5>` (langkah konflik merge), `?squash=<1..5>` (langkah `rebase -i`),
+`?bisect=<1..5>` (langkah git bisect),
 `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.
