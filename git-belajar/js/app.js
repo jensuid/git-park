@@ -1253,13 +1253,18 @@
       wfSeg.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('on', x === b));
       $$('.wf-panel').forEach((p) => p.classList.toggle('active', p.dataset.wf === b.dataset.wf));
       ensureFlow(b.dataset.wf); // animasi dibangun saat panelnya benar-benar tampil
+      if (b.dataset.wf === 'team') ensureFlow('conflict');
       if (window.__flowRedraw) setTimeout(window.__flowRedraw, 30);
     }));
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false, duel: false };
+  const flowDone = { solo: false, team: false, duel: false, conflict: false };
   function ensureFlow(which) {
+    if (which === 'conflict' && !flowDone.conflict && window.renderFlowConflict && $('#flowConflict')) {
+      flowDone.conflict = true;
+      window.renderFlowConflict($('#flowConflict'));
+    }
     if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
       flowDone.duel = true;
       window.renderFlowDuel($('#flowDuel'));

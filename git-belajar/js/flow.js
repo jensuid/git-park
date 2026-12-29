@@ -730,4 +730,118 @@
     mountPlayer(controls, { count: DUEL.length, interval: 3600, onShow: draw, param: 'duel' });
   }
   window.renderFlowDuel = renderFlowDuel;
+
+  /* =====================================================================
+     4. FLOWCONFLICT — menyelesaikan konflik merge (tab Workflow · tim)
+     ===================================================================== */
+  const CONFLICT = [
+    {
+      t: 'Dua orang menyentuh baris yang sama',
+      cmd: '(main) qty * 10000  ·  (kamu) qty * 12000',
+      why: 'Git bisa menggabungkan dua perubahan di <b>baris berbeda</b> tanpa bertanya. Tapi kalau dua orang mengubah <b>baris yang sama persis</b>, Git tidak punya dasar untuk memilih — jadi ia berhenti dan bertanya ke kamu.',
+    },
+    {
+      t: 'git merge feat → berhenti di tengah jalan',
+      cmd: 'git merge feat/harga',
+      why: 'Merge belum selesai. <code>git status</code> akan menyebut <code>both modified: app.js</code>, dan file itu sekarang berisi <b>penanda konflik</b>. Jangan panik — tidak ada kode yang hilang: dua versinya masih utuh di dalam file.',
+    },
+    {
+      t: 'Baca penandanya',
+      cmd: 'kode: <<<<<<< ======= >>>>>>>',
+      why: '<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> = versi <b>main</b> (branch tujuan). <code>=======</code> = pemisah. <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat/harga</code> = versi <b>kamu</b>. Tugasmu cuma satu: sisakan satu versi yang benar (atau gabungan keduanya), lalu <b>hapus ketiga baris penanda</b> itu.',
+    },
+    {
+      t: 'Rapikan, lalu tandai selesai',
+      cmd: 'git add app.js && git commit    (atau: git rebase --continue)',
+      why: 'File yang bersih = konflik selesai. <code>git add</code> menandai <b>file</b>-nya sudah beres; commit berikutnya yang menutup merge. Kalau konfliknya muncul saat <b>rebase</b>, penutupnya <code>git rebase --continue</code>, bukan <code>git commit</code>.',
+    },
+    {
+      t: 'Hasilnya: satu merge commit, dua orang tetap aman',
+      cmd: 'git push',
+      why: 'Riwayat mencatat <b>dua parent</b> (main dan branch kamu), jadi perubahan Budi di main tidak hilang. Konflik bukan tanda kamu salah — itu Git yang minta keputusan yang memang hanya bisa diambil manusia.',
+    },
+  ];
+
+  function renderFlowConflict(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const board = document.createElement('div');
+    board.className = 'cf-board';
+    const side = (key, title, who, code, cls) => `
+      <div class="cf-side" data-side="${key}">
+        <div class="cf-side-head">${title} <span class="cf-who">${who}</span></div>
+        <div class="cf-code">
+          <div class="cf-ln"><span class="no">11</span>function totalHarga(qty) {</div>
+          <div class="cf-ln hit ${cls}"><span class="no">12</span>return qty * ${code};</div>
+          <div class="cf-ln"><span class="no">13</span>}</div>
+        </div>
+      </div>`;
+    board.innerHTML =
+      side('main', '🌿 main', 'Budi', '10000', 'ours') +
+      side('feat', '🌱 feat/harga', 'kamu', '12000', 'theirs');
+
+    const alert = document.createElement('div');
+    alert.className = 'cf-alert';
+    alert.textContent = '⚠ CONFLICT (content): Merge conflict in app.js';
+
+    const file = document.createElement('div');
+    file.className = 'cf-file';
+    file.innerHTML = `
+      <div class="cf-file-head">app.js <span class="cf-file-note">— file yang bentrok</span></div>
+      <div class="cf-code cf-marked">
+        <div class="cf-ln"><span class="no">11</span>function totalHarga(qty) {</div>
+        <div class="cf-mk ours"><span class="cf-tag">versi main (Budi)</span>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</div>
+        <div class="cf-ln own"><span class="no">12</span>return qty * 10000;</div>
+        <div class="cf-mk mid"><span class="cf-tag">pemisah</span>=======</div>
+        <div class="cf-ln theirs"><span class="no">12</span>return qty * 12000;</div>
+        <div class="cf-mk theirs"><span class="cf-tag">versi kamu</span>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat/harga</div>
+        <div class="cf-ln"><span class="no">13</span>}</div>
+      </div>
+      <div class="cf-resolved">
+        <div class="cf-code">
+          <div class="cf-ln"><span class="no">11</span>function totalHarga(qty) {</div>
+          <div class="cf-ln hit ok"><span class="no">12</span>return qty * 12000;</div>
+          <div class="cf-ln"><span class="no">13</span>}</div>
+        </div>
+        <div class="cf-ok">✓ penanda dihapus, satu versi dipilih</div>
+      </div>`;
+
+    host.appendChild(board);
+    host.appendChild(alert);
+    host.appendChild(file);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    function draw(k) {
+      const conflict = k >= 1;              // langkah 2 dst: file bentrok
+      const explain = k === 2;              // langkah 3: penanda dijelaskan
+      const resolved = k >= 3;              // langkah 4 dst: sudah rapi
+
+      alert.classList.toggle('on', k === 1);
+      file.classList.toggle('on', conflict);
+      file.classList.toggle('resolved', resolved);
+      file.classList.toggle('explain', explain);
+      board.classList.toggle('done', resolved);
+      board.querySelectorAll('.cf-side').forEach((el) => {
+        el.classList.toggle('on', k >= 1);
+        el.classList.toggle('dim', resolved);
+      });
+
+      const st = CONFLICT[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${st.t}`;
+      caption.querySelector('.fl-why').innerHTML = st.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${st.cmd}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: CONFLICT.length, interval: 3400, onShow: draw, param: 'conflict' });
+  }
+  window.renderFlowConflict = renderFlowConflict;
 })();

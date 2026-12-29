@@ -33,7 +33,26 @@ Terakhir diperbarui: sesi animasi tab Konsep (merge vs rebase).
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: duel merge vs rebase (tab 1 · Konsep)
+### Sesi ini: animasi konflik merge (tab Workflow · tim)
+1. Section **"🎬 Animasi: menyelesaikan konflik merge"** (5 langkah) sebelum
+   "Rilis, hotfix, dan konflik" di panel **tim** — `<div class="flow-card" id="flowConflict">`.
+2. `js/flow.js`: `CONFLICT[]` + `renderFlowConflict(host)`; dua panel kode
+   (main oleh "Budi" `qty * 10000` vs feat "kamu" `qty * 12000`), panel file
+   `app.js` dengan penanda `<<<<<<< =======  >>>>>>>`, lalu panel "resolved".
+   Langkah 2 memunculkan badge `CONFLICT (content): Merge conflict in app.js`,
+   langkah 3 memberi label pada tiap penanda (`.cf-tag`), langkah 4 menukar
+   file bertanda jadi versi bersih + `git add / git commit` (atau `git rebase --continue`),
+   langkah 5 aturan dua-parent. Deep-link: `?tab=workflow&wf=team&conflict=3`.
+3. `js/app.js`: `flowDone.conflict`, `ensureFlow('conflict')` dipanggil saat panel
+   `team` ditampilkan.
+4. `style.css`: blok `.cf-*` (board 2 kolom → 1 kolom ≤700px, alert, file,
+   penanda berwarna, tag penjelas, resolved). CATATAN: segmen kali ini pakai
+   `.cf-code` sendiri, bukan `.fl-svg`, jadi tidak terkena `min-width: 520px`.
+5. Verifikasi: `node --check` OK; screenshot 1440 langkah 1,2,3,4,5 bersih;
+   lebar 414px diukur lewat iframe probe (`scrollWidth 399`, `over: []`) → aman
+   (screenshot langsung 414px tampak terpotong itu artefak minimum-window Chrome).
+
+### Sesi sebelumnya: duel merge vs rebase (tab 1 · Konsep)
 1. Section baru **"🔀 Merge vs 📏 Rebase"** di akhir tab Konsep, di atas tombol
    "Lanjut: coba simulator" — `<div class="flow-card" id="flowDuel">`.
 2. Dua graf SVG berdampingan (`.duel` grid 2 kolom, jadi 1 kolom di ≤700px):
