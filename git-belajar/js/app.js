@@ -441,11 +441,14 @@
     }
     if (sub === 'tag') return mk('Tag itu seperti apa?', 'Label penunjuk commit, tidak membuat commit baru', 'Commit khusus bertanda versi');
     if (sub === 'rm') {
+      if (/tidak cocok dengan file apa pun|belum di-stage/i.test(out)) return null;
+      if (/(^|\s)-f\b|--force/.test(c)) return null;
       if (/--cached/.test(c)) return mk('git rm --cached menghapus file dari Git tapi tidak dari folder kerja. Akibatnya?', 'File tetap ada di folder, tapi jadi untracked — Git berhenti mengawasinya', 'File tetap dilacak Git seperti biasa, cuma namanya diganti');
       return mk('Setelah git rm, penghapusan file itu sudah tersimpan permanen di riwayat?', 'Belum — baru di staging, harus di-commit dulu', 'Sudah — file langsung hilang dari riwayat selamanya');
     }
     if (sub === 'clean') {
-      if (/-n|--dry-run/.test(c)) return mk('git clean -n melakukan apa?', 'Cuma menampilkan file untracked yang akan dihapus (percobaan)', 'Langsung menghapus semua file untracked');
+      if (/requireForce|Tidak ada file untracked/i.test(out)) return null;
+      if (/(^|\s)(-n|--dry-run)\b/.test(c)) return mk('git clean -n melakukan apa?', 'Cuma menampilkan file untracked yang akan dihapus (percobaan)', 'Langsung menghapus semua file untracked');
       return mk('git clean -fd menghapus file apa saja?', 'Hanya file untracked — file yang sudah di-commit aman', 'Semua file di folder kerja, termasuk yang sudah di-commit');
     }
     if (sub === 'commit' && /--amend/.test(c)) return mk('git commit --amend mengubah commit terakhir. Yang benar?', 'Isi/pesan diganti, hash-nya ikut berubah', 'Isi diganti tapi hash-nya tetap sama');
@@ -534,12 +537,19 @@
       if (/\blist\b/.test(c)) return 'Daftar "laci" penyimpanan sementara milikmu, yang paling baru di <code>stash@{0}</code>.';
       return 'Perubahan setengah jadi dimasukkan ke <b>laci</b>, folder kerja kembali bersih. Ambil lagi dengan <code>git stash pop</code>.';
     }
-    if (sub === 'rm') return /--cached/.test(c)
-      ? 'File <b>dilepas dari Git tapi tetap ada di folder kerja</b>. Sekarang dia jadi untracked — berguna kalau kamu tidak sengaja meng-commit file yang seharusnya diabaikan (mis. <code>.env</code>).'
-      : 'File dihapus dari folder kerja <b>dan</b> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan file itu — bisa dilihat di <code>git show &lt;commit-lama&gt;</code>.'; 
-    if (sub === 'clean') return /(-n|--dry-run)/.test(c)
-      ? 'Mode percobaan: hanya menampilkan file untracked yang <i>akan</i> dihapus. Biasakan lihat dulu sebelum pakai <code>-fd</code>.'
-      : 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
+    if (sub === 'rm') {
+      if (/tidak cocok dengan file apa pun/i.test(out)) return 'Git tidak menemukan file itu di antara file yang <b>dilacak</b>. Cek namanya (dan path-nya) dengan <code>git status</code> atau <code>ls</code>. Untuk membuang file <i>untracked</i> (yang belum pernah di-commit) pakai <code>git clean -fd</code>, bukan <code>git rm</code>.';
+      if (/belum di-stage/i.test(out)) return 'Git <b>menolak</b> menghapus: file itu punya perubahan yang belum disimpan ke staging, dan menghapusnya berarti kehilangan pekerjaan itu. Dua pilihan aman: <code>git add</code> lalu commit dulu, atau paksa dengan <code>git rm -f</code> kalau perubahannya memang mau dibuang.';
+      if (/--cached/.test(c)) return 'File <b>dilepas dari Git tapi tetap ada di folder kerja</b>. Sekarang dia jadi untracked — berguna kalau kamu tidak sengaja meng-commit file yang seharusnya diabaikan (mis. <code>.env</code>).';
+      if (/(^|\s)-f\b|--force/.test(c)) return 'Dihapus <b>paksa</b>: <code>-f</code> membuat Git menghapus file itu walau isinya punya perubahan yang belum di-commit. Penghapusannya tetap baru di staging — riwayat lama masih menyimpan versi file itu sampai kamu commit.';
+      return 'File dihapus dari folder kerja <b>dan</b> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan file itu — bisa dilihat di <code>git show &lt;commit-lama&gt;</code>. Kalau file itu masih di stage dan belum di-commit, <code>git restore --staged &lt;file&gt;</code> + <code>git restore &lt;file&gt;</code> mengembalikannya.';
+    }
+    if (sub === 'clean') {
+      if (/requireForce/i.test(out)) return 'Git <b>menolak</b> jalan: tanpa <code>-f</code> perintah ini dianggap berbahaya, dan memang benar — file untracked tidak ada di riwayat, jadi sekali dihapus tidak ada reflog yang bisa mengembalikannya. Lihat dulu daftarnya dengan <code>git clean -n</code>, baru jalankan <code>git clean -fd</code> kalau sudah yakin.';
+      if (/Tidak ada file untracked/i.test(out)) return 'Tidak ada file untracked di folder kerja — semuanya sudah dilacak Git, jadi <code>git clean</code> tidak ada yang perlu disapu.';
+      if (/(^|\s)(-n|--dry-run)\b/.test(c)) return 'Mode percobaan: tidak ada yang dihapus, hanya file untracked yang <i>akan</i> dihapus yang ditampilkan. Biasakan lihat dulu sebelum pakai <code>-fd</code>.';
+      return 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
+    }
     if (sub === 'tag') return /^\s*git tag\s*$/.test(c) ? 'Daftar penanda rilis yang ada.' : /-d\b/.test(c) ? 'Tag dihapus (lokal saja).' : 'Penanda rilis dipasang di sebuah commit. Enaknya: bisa dijadikan patokan "versi 1.0.0" tanpa memo hash. Kirim ke GitHub dengan <code>git push --tags</code>.';
     if (sub === 'blame') return 'Setiap baris file diberi pemilik: commit terakhir yang mengubahnya, penulisnya, dan kapan. Paling berguna saat mencari "siapa dan kenapa baris ini ditulis".';
     if (sub === 'remote') return 'Alamat GitHub disimpan dengan nama <code>origin</code>, supaya kamu bisa menulis <code>git push</code> tanpa URL panjang.';

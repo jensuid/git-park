@@ -52,6 +52,22 @@ const CASES = [
   ['git submodule add https://x/y.git libs', 'dipin ke satu commit',                         'submodule add'],
   ['git restore --staged a.txt',            'kebalikan',                                     'restore --staged'],
   ['git restore a.txt',                     'diganti versi dari commit terakhir',            'restore'],
+  // ---- git rm / git clean (termasuk kasus gagal) ----
+  ['echo baru > baru.txt',                  'working directory',                             'shell: echo untracked'],
+  ['git clean',                             'menolak jalan',                                 'clean tanpa -f ditolak'],
+  ['git clean -n',                          'Cuma menampilkan file untracked',               'kuis clean -n'],
+  ['git clean -fd',                         'Hanya file untracked',                          'kuis clean -fd'],
+  ['git clean',                             'tidak ada yang perlu disapu',                   'clean saat tidak ada untracked'],
+  ['git rm --cached a.txt',                 'Akibatnya?',                                    'kuis rm --cached'],
+  ['git add a.txt',                         'staging area',                                  'add ulang'],
+  ['git rm a.txt',                          'tersimpan permanen di riwayat',                 'kuis rm'],
+  ['git rm tidakada.txt',                   'tidak menemukan file itu',                      'rm pathspec tidak cocok'],
+  ['echo dua > b.txt',                      'working directory',                             'buat b.txt'],
+  ['git add b.txt',                         'staging area',                                  'tambah b.txt'],
+  ['git commit -m "b"',                     'Snapshot resmi',                                'commit b.txt'],
+  ['echo ubah > b.txt',                     'working directory',                             'ubah b.txt'],
+  ['git rm b.txt',                          'menolak menghapus',                             'rm file berubah ditolak'],
+  ['git rm -f b.txt',                       'Dihapus paksa',                                 'rm -f'],
 ];
 
 function run() {

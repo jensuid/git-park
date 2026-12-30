@@ -40,7 +40,24 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: auto-scroll semua animasi + Putar berhenti saat gulir manual
+### Sesi ini: `git rm` / `git clean` — penjelasan sadar-konteks + tes
+- `explainFor` (`js/app.js`) untuk `rm`:
+  pathspec tidak cocok → teks khusus (file tidak dilacak; untuk untracked pakai `git clean -fd`);
+  file punya perubahan belum di-stage → "Git menolak menghapus" + pilihan `git add`/`git rm -f`;
+  `--cached` (tetap); `-f` → teks "Dihapus paksa"; sisanya (tetap) + saran `git restore --staged`.
+- `explainFor` untuk `clean`: output `requireForce` → "Git menolak jalan … pakai -n dulu";
+  "Tidak ada file untracked" → teks khusus; `-n/--dry-run` → "Mode percobaan" (kini regex hanya
+  cocok sebagai flag, bukan di dalam kata); `-fd` → teks lama.
+- `explainQuizFor`: kasus gagal (`requireForce`, tidak ada untracked, pathspec, belum di-stage,
+  `rm -f`) mengembalikan `null` supaya teks penjelasan panjang yang tampil, bukan kuis 2 pilihan.
+  Kuis `rm --cached`, `rm`, `clean -n`, `clean -fd` tetap.
+- `tests/explain.test.html`: +15 kasus (total **43**), termasuk alur `clean` tanpa `-f` → `-n` →
+  `-fd` → `clean` lagi, `rm --cached` → `add` → `rm`, `rm tidakada.txt`, `rm b.txt` (berubah) →
+  `rm -f b.txt`. `PORT=8796 bash tests/run.sh` → **43/43 lulus**.
+- Catatan: `git rm` pada file yang sudah dihapus tapi belum di-commit ternyata sukses lagi di
+  engine (bukan error) — headTree memang masih punya file itu; tidak diubah.
+
+### Sesi sebelumnya: auto-scroll semua animasi + Putar berhenti saat gulir manual
 - `mountPlayer` sekarang menjaga caption sendiri: setelah `opts.onShow(i)`,
   `root = host.parentElement` (host = `.fl-controls`) dicari `.fl-caption` + papan
   (`fl-board | cf-board | bs-board | st-board | ch-board | pr-board`) lalu
@@ -423,6 +440,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
 - Auto-scroll semua animasi + Putar berhenti setelah gulir manual → **selesai** (lihat sesi ini).
-- Ide berikut: `?auto=` varian untuk reflog/tag/worktree/submodule; perluas
-  `explainFor` untuk `git rm` / `git clean`; tombol "Putar" lanjut otomatis dari
-  langkah terakhir (sekarang berhenti di ujung).
+- `explainFor` untuk `git rm` / `git clean` → **selesai** (lihat sesi ini).
+- Ide berikut: `?auto=` varian untuk reflog/tag/worktree/submodule; tombol "Putar"
+  lanjut otomatis dari langkah terakhir (sekarang berhenti di ujung); kasus lain yang
+  belum punya teks khusus: `git rm -r <dir>`, `git clean -x` (ikut .gitignore).
