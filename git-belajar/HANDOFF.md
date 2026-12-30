@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi **peta cepat animasi → simulator** + skenario `stash` di simulator.
+Terakhir diperbarui: sesi **tautan balik simulator → animasi**.
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
@@ -40,7 +40,21 @@ Terakhir diperbarui: sesi **peta cepat animasi → simulator** + skenario `stash
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: peta cepat animasi → simulator (tab 1 · Konsep)
+### Sesi ini: tautan balik simulator → animasi
+1. Di tab **Simulator**, antara `#explainBox` dan `#quickCmds`: `<div class="back-anim" id="backAnim" hidden></div>`.
+2. `js/app.js`: `BACK_LINKS` (stash, cherry, bisect, rebase→flowDuel, conflict, squash)
+   + `setBackLink(id)` — mengisi tombol ungu "↖ balik ke animasi …" (atau
+   menyembunyikannya untuk skenario tanpa animasi). Tombol → `showTab(tab)`,
+   pilih segmen `team` bila perlu, `flowEnsure(...)`, lalu `scrollIntoView` +
+   kelas `.back-flash`.
+3. `setBackLink('<id>')` dipanggil di awal tiap `run*Scenario()` (worktree, submodule,
+   reflog, tag → `setBackLink(null)`).
+4. `style.css`: `.back-anim`, `.back-btn`, `@keyframes backFlash`.
+5. Verifikasi: `node --check` OK; probe iframe `?auto=bisect` → tombol muncul, klik →
+   tab `konsep`, `flowBisect` ter-render; `?auto=tag` → tombol tersembunyi;
+   414px → `scrollWidth 399`, tombol 236px, tanpa overflow.
+
+### Sesi sebelumnya: peta cepat animasi → simulator (tab 1 · Konsep)
 1. Section **"🗺 Peta cepat: animasi → simulator"** di awal tab **1 · Konsep**,
    sebelum "Tiga area + satu remote" — `<div class="map-grid" id="simMap">` (diisi JS).
 2. `js/app.js`: `SIM_MAP[]` (11 kartu: demo, stash, cherry, bisect, conflict, rebase,

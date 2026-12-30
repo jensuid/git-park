@@ -646,6 +646,7 @@
 
   // Skenario konflik: buat dua branch yang mengubah baris sama
   async function runConflictScenario() {
+    setBackLink('conflict');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -673,6 +674,7 @@
 
   // Skenario rebase: fitur tertinggal dari main
   async function runRebaseScenario() {
+    setBackLink('rebase');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -704,6 +706,7 @@
 
   // Skenario squash: 3 commit berantakan
   async function runSquashScenario() {
+    setBackLink('squash');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -731,6 +734,7 @@
 
   // Skenario cherry-pick
   async function runCherryPickScenario() {
+    setBackLink('cherry');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -761,6 +765,7 @@
 
   // Skenario stash
   async function runStashScenario() {
+    setBackLink('stash');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -785,6 +790,7 @@
 
   // Skenario bisect
   async function runBisectScenario() {
+    setBackLink('bisect');
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -807,6 +813,7 @@
 
   // Skenario worktree
   async function runWorktreeScenario() {
+    setBackLink(null);
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -833,6 +840,7 @@
 
   // Skenario submodule
   async function runSubmoduleScenario() {
+    setBackLink(null);
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -856,6 +864,7 @@
   let reflogLost = null;
 
   async function runReflogScenario() {
+    setBackLink(null);
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -885,6 +894,7 @@
 
   // Skenario rilis (tag) + blame
   async function runTagScenario() {
+    setBackLink(null);
     sim.reset();
     window.GitGraph.reset(graphEl);
     termOut.innerHTML = '';
@@ -1327,6 +1337,46 @@
     }
   }
   window.flowEnsure = ensureFlow;
+
+  /* ---------------------------------------------------------
+     TAUTAN BALIK: simulator -> animasi terkait
+  --------------------------------------------------------- */
+  const BACK_LINKS = {
+    stash: { tab: 'konsep', anchor: 'flowStash', label: 'animasi git stash' },
+    cherry: { tab: 'konsep', anchor: 'flowCherry', label: 'animasi git cherry-pick' },
+    bisect: { tab: 'konsep', anchor: 'flowBisect', label: 'animasi git bisect' },
+    rebase: { tab: 'konsep', anchor: 'flowDuel', label: 'animasi merge vs rebase' },
+    conflict: { tab: 'workflow', anchor: 'flowConflict', label: 'animasi konflik merge', wf: 'team' },
+    squash: { tab: 'github', anchor: 'flowSquash', label: 'animasi rebase -i / squash' },
+  };
+
+  function setBackLink(id) {
+    const el = $('#backAnim');
+    const info = BACK_LINKS[id];
+    if (!el) return;
+    if (!info) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = `<button class="back-btn" data-back="${id}">↖ balik ke ${info.label}</button>`;
+    el.querySelector('button').addEventListener('click', () => {
+      showTab(info.tab);
+      if (info.wf) {
+        const b = document.querySelector(`#wfSeg .seg-btn[data-wf="${info.wf}"]`);
+        if (b) b.click();
+      }
+      if (window.flowEnsure) {
+        const w = info.anchor === 'flowDuel' ? 'duel' : info.anchor === 'flowStash' ? 'stash'
+          : info.anchor === 'flowCherry' ? 'cherry' : info.anchor === 'flowBisect' ? 'bisect'
+          : info.anchor === 'flowConflict' ? 'conflict' : 'squash';
+        setTimeout(() => window.flowEnsure(w), 0);
+      }
+      setTimeout(() => {
+        const t = document.getElementById(info.anchor);
+        if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (t) { t.classList.add('back-flash'); setTimeout(() => t.classList.remove('back-flash'), 1400); }
+      }, 380);
+    });
+  }
+  window.simBackLink = setBackLink;
 
   /* ---------------------------------------------------------
      PETA CEPAT: animasi -> simulator

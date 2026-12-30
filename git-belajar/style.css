@@ -892,3 +892,16 @@ ul.clean li { margin: .4em 0; }
   .map-grid { grid-template-columns: 1fr; }
   .map-desc { white-space: normal; }
 }
+
+/* ---------- tautan balik simulator → animasi ---------- */
+.back-anim { margin: 8px 0 2px; }
+.back-anim[hidden] { display: none; }
+.back-btn { font: inherit; font-size: 12.5px; cursor: pointer; border-radius: 99px;
+  border: 1px solid rgba(167,139,250,.5); background: rgba(167,139,250,.1); color: #c4b5fd;
+  padding: 6px 14px; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+.back-btn:hover { background: rgba(167,139,250,.2); border-color: rgba(167,139,250,.85); transform: translateX(-2px); }
+.back-flash { animation: backFlash 1.4s ease; }
+@keyframes backFlash {
+  0% { box-shadow: 0 0 0 0 rgba(167,139,250,.55); }
+  100% { box-shadow: 0 0 0 18px rgba(167,139,250,0); }
+}
