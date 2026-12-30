@@ -1,6 +1,6 @@
 # Belajar Git & GitHub — Panduan Interaktif
 
-**Demo online:** <https://jensuid.github.io/git-belajar/>
+**Demo online:** <https://jensuid.github.io/git-park/>
 
 Aplikasi web statis (tanpa server, tanpa dependency) untuk memahami konsep Git/GitHub dari nol
 sampai bisa dipakai di proyek nyata.
@@ -76,13 +76,16 @@ git commit -m "merge fitur"
 ## Struktur file
 
 ```
-git-belajar/
-├── index.html      # seluruh materi (5 tab)
+git-park/
+├── index.html      # seluruh materi (6 tab)
 ├── style.css       # tema gelap (default) + blok tema terang, animasi chip/node/edge
 └── js/
     ├── engine.js   # mesin Git mini: object store, index, branch, merge 3-way, konflik
     ├── graph.js    # rendering graf commit (SVG DAG) + animasi node/edge baru
-    └── app.js      # wiring UI: tab, animasi konsep, terminal, misi, cheatsheet, kuis
+    ├── app.js      # wiring UI: tab, animasi konsep, terminal, misi, cheatsheet, kuis
+    └── flow.js     # animasi papan (solo, tim, konflik, stash, bisect, rm/clean, …)
+├── tests/          # tes explainFor + skenario (Chrome headless)
+└── HANDOFF.md      # catatan kerja pengembang
 ```
 
 ## Kurikulum singkat

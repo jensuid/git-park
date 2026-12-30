@@ -3,12 +3,13 @@
 Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheatsheet, akurasi materi)**.
 
 ## Lokasi & cara jalan
-- Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
+- Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/` (aplikasi sekarang di **akar repo**,
+  bukan lagi di subfolder `git-belajar/`, supaya GitHub Pages bisa langsung dari `/`)
   (PENTING: volume `JensData` — bukan `JensuData`; `Jensu-Projects` pakai J,
   `Tools` pakai T kapital. Salah tulis = "No such file or directory".)
 - Isi: `index.html`, `style.css`, `README.md`, `js/{engine.js,graph.js,flow.js,app.js}`
 - Murni static — buka `index.html` langsung, tanpa build/server.
-- Preview untuk screenshot: `cd git-belajar && python3 -m http.server 8777`
+- Preview untuk screenshot: `python3 -m http.server 8777` (dari akar repo)
   (matikan dengan `pkill -f "http.server 8777"`)
 
 ## Arsitektur
@@ -40,7 +41,22 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: push + terbit ke GitHub Pages
+### Sesi ini: satu sumber — app di akar repo, Pages dari `/`
+
+- Repo `jensuid/git-park` dijadikan **publik**; repo kembar `jensuid/git-belajar` dihapus.
+  (Alasan: plan free menolak Pages untuk repo private — HTTP 422.)
+- GitHub Pages hanya menerima `path` **`/` atau `/docs`** (bukan subfolder sembarang:
+  `"/git-belajar is not a possible value. Must be one of: /, /docs"`). Karena itu isi
+  `git-belajar/` **dipindah ke akar repo** pakai `git mv` (riwayat ikut):
+  `index.html style.css README.md HANDOFF.md REVIEW.md js/ tests/`.
+- `publish-pages.sh` dihapus (tidak perlu lagi) — push ke `main` = langsung terbit.
+- `.gitignore`: `git-belajar/_probe*.html` → `_probe*.html`.
+- README: demo online → **https://jensuid.github.io/git-park/**, bagian "Struktur file"
+  digambar ulang untuk tata letak akar (termasuk `flow.js` + `tests/`).
+- Pages: `source.branch=main`, `path=/`.
+- **Tidak ada lagi langkah sinkron**: satu repo, satu sumber.
+
+### Sesi sebelumnya: push + terbit ke GitHub Pages
 
 - **Repo `git-park` bersifat private** → GitHub Pages ditolak (HTTP 422, "plan does not
   support GitHub Pages for this repository"). Jadi dibuat **repo publik terpisah**
@@ -625,6 +641,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Kartu peta cepat rm/clean + skenario `?auto=rmclean` + ekspor progres JSON → **selesai**.
 - Tema terang/gelap + tombol topbar → **selesai**.
 - Push + terbit GitHub Pages (https://jensuid.github.io/git-belajar/) → **selesai**.
+- Satu sumber (repo publik `git-park`, app di akar, Pages dari `/`) → **selesai**.
 - Ide berikut: **impor** JSON progres (kebalikan ekspor, biar bisa pindah perangkat);
-  isi deskripsi/topik repo publik + link balik di README; cek kontras tombol tema di 360px;
-  tambah `?` shortcut ke publish-pages.sh atau GitHub Action supaya sinkron otomatis.
+  isi deskripsi/topik repo GitHub; cek kontras tombol tema di 360px;
+  tambahkan URL live di deskripsi repo (`gh repo edit --homepage`).
