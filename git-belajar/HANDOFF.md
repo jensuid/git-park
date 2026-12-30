@@ -35,12 +35,42 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
   Diinisialisasi malas lewat
   `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash'|'bisect'|'stash'|'cherry')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
-  Misi Terpandu (18 misi), skenario (`?auto=`), cheatsheet (11 kategori),
+  Misi Terpandu (19 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: `git rm -r` / `git clean -x` + tombol Putar mengulang dari langkah 1
+### Sesi ini: simulasi `.gitignore` sungguhan
+- **Engine (`js/engine.js`)**:
+  - `ignorePatterns()` membaca `.gitignore` dari workdir (atau index), buang komentar/kosong.
+  - `globRe(glob)` → regex: `**` = lintas folder, `*` = dalam satu segmen, `?` = satu huruf.
+  - `isIgnored(path)` — aturan: baris terakhir menang, `!` membatalkan, akhiran `/` = folder
+    (cocok juga untuk file di dalamnya), `/` di depan = relatif ke root, tanpa `/` = cocok
+    nama segmen di kedalaman mana pun. `.gitignore` sendiri tidak pernah diabaikan.
+  - `cmd_add`: file yang diabaikan dilewati → pesan `The following paths are ignored by
+    .gitignore:` + saran `git add -f`; `-f/--force` benar-benar memaksa masuk staging.
+  - `cmd_status`: `untracked` dipisah dari `ignored`; daftar ignored hanya tampil dengan
+    `git status --ignored`.
+  - `cmd_clean`: `-x` ikut menyapu file yang diabaikan; kalau tidak ada untracked tapi ada
+    yang diabaikan → petunjuk "pakai git clean -fdx". Deteksi `-n` & `-f` kini tahan
+    gabungan flag (`-fdxn`).
+  - **perintah baru** `git check-ignore <file>` (masuk `needRepo` + `git help`).
+- **`js/app.js`**: `explainFor` — `add` (diabaikan / `-f`), `status --ignored`,
+  `check-ignore`, teks `clean -x` diperbarui (catatan "belum disimulasikan" dihapus);
+  `explainQuizFor` → `null` untuk kasus-kasus itu supaya teks panjang tampil.
+  Panel **Isi Repo** kini menandai file terabaikan (kelas `.f.ignored`, CSS garis putus-putus).
+  Cheatsheet: 4 baris baru (`clean -fdx`, `status --ignored`, `check-ignore`, `add -f`).
+- **Misi baru** (ditaruh paling akhir agar indeks `missionsDone` lama tidak bergeser):
+  "Cegah file rahasia ikut ter-commit dengan .gitignore" — syarat: `.gitignore` & `.env` ada
+  di workdir, `.env` tidak di index, `isIgnored('.env')`, dan sudah ada commit. Total **19 misi**.
+- **Tes**: `explain.test.html` +11 kasus `.gitignore` → **61/61**; skenario tetap 11/11.
+- Verifikasi: probe DOM → panel Isi Repo memberi kelas `ignored` untuk `.env`;
+  `git status --ignored`, `git add .` (melewati file), `git check-ignore` (kena/tidak kena),
+  `git clean -fdx` (ikut menyapu) semuanya keluar sesuai harapan.
+- `.gitignore` repo: tambah `git-belajar/_probe*.html` supaya file probe tidak ikut ter-commit
+  (dua file probe sempat masuk commit 65b9980, sekarang dihapus).
+
+### Sesi sebelumnya: `git rm -r` / `git clean -x` + tombol Putar mengulang dari langkah 1
 - **Engine `cmd_rm`**: folder (pathspec yang cocok lewat prefix, bukan nama file persis) kini
   butuh `-r`/`--recursive` — tanpa itu `fatal: tidak bisa menghapus 'libs' — itu folder, bukan
   file. Tambahkan -r: git rm -r libs`. Flag `-r` dikenali dalam gabungan (`-rf`).
@@ -499,7 +529,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   worktree/submodule → **ternyata sudah ada** + kini dijaga tes asap (`scenarios.test.html`).
 - Semua kandidat di daftar lama sudah selesai (misi rm/clean, assert skenario, `rm -r`,
   `clean -x`, Putar mengulang).
-- Ide berikut yang belum dikerjakan: simulasi `.gitignore` sungguhan di engine (supaya
-  `git clean -x`, `git status --ignored`, dan kuis `.gitignore` tidak cuma teori);
-  animasi untuk `git rm` / `git clean`; ekspor progres (JSON) atau mode "lanjutkan misi
-  terakhir" antar perangkat lewat Agent Drive.
+- Simulasi `.gitignore` → **selesai** (lihat sesi ini).
+- Ide berikut yang belum dikerjakan: animasi untuk `git rm` / `git clean`;
+  `git check-ignore -v` (tampilkan baris pola yang cocok); pola `.gitignore` negasi
+  tingkat lanjut (`!folder/`), `git clean -X` (hanya yang diabaikan); ekspor progres (JSON).

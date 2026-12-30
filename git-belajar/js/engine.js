@@ -302,7 +302,7 @@
 
       const needRepo = ['status', 'add', 'commit', 'log', 'diff', 'branch', 'switch', 'checkout',
         'merge', 'rebase', 'cherry-pick', 'bisect', 'restore', 'reset', 'revert', 'stash', 'push', 'pull', 'fetch', 'remote', 'reflog', 'show',
-        'worktree', 'submodule', 'tag', 'blame'];
+        'worktree', 'submodule', 'tag', 'blame', 'check-ignore'];
       if (needRepo.includes(sub) && !this.initialized) {
         p('fatal: bukan repository git — jalankan dulu: git init', 'err');
         return { out: p.out };
@@ -354,8 +354,57 @@
       p('  git submodule add <url> <path> | submodule status | submodule update --init', 'dim');
       p('  git tag v1.0.0 | tag -a v1.0.0 -m "rilis" | tag -d v1.0.0 | push --tags', 'dim');
       p('  git blame <file>', 'dim');
-      p('  git rm <file> | rm --cached <file> | clean -fd | clean -n', 'dim');
+      p('  git rm <file> | rm --cached <file> | rm -r <folder> | clean -fd | clean -n | clean -fdx', 'dim');
+      p('  .gitignore: git status --ignored | check-ignore <file> | add -f <file> (paksa)', 'dim');
       p('  shell: ls, cat f, echo "isi" > f, touch f, rm f, clear', 'dim');
+    }
+
+    /* ---------- .gitignore ---------- */
+    ignorePatterns() {
+      const raw = ('.gitignore' in this.workdir) ? this.workdir['.gitignore']
+        : ('.gitignore' in this.index ? this.index['.gitignore'] : '');
+      return String(raw).split('\n').map((l) => l.trim())
+        .filter((l) => l && !l.startsWith('#'));
+    }
+
+    globRe(glob) {
+      const esc = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*\*/g, '\u0000')
+        .replace(/\*/g, '[^/]*')
+        .replace(/\?/g, '[^/]')
+        .replace(/\u0000/g, '.*');
+      return new RegExp('^' + esc + '$');
+    }
+
+    /* Apakah path cocok dengan salah satu pola .gitignore? (aturan: baris terakhir menang,
+       "!" membatalkan, akhiran "/" berarti folder, "/" di tengah berarti relatif ke root) */
+    isIgnored(path) {
+      if (path === '.gitignore') return false;
+      const pats = this.ignorePatterns();
+      if (!pats.length) return false;
+      const parts = path.split('/');
+      let ignored = false;
+      for (const raw of pats) {
+        let pat = raw;
+        let neg = false;
+        if (pat[0] === '!') { neg = true; pat = pat.slice(1); }
+        const dirOnly = /\/$/.test(pat);
+        if (dirOnly) pat = pat.replace(/\/+$/, '');
+        const rooted = pat.startsWith('/');
+        const g = pat.replace(/^\//, '');
+        const re = this.globRe(g);
+        let hit = false;
+        if (dirOnly) {
+          // folder itu sendiri atau salah satu folder induknya
+          for (let i = 1; i < parts.length && !hit; i++) {
+            const parentPath = parts.slice(0, i).join('/');
+            hit = rooted ? re.test(parentPath) : re.test(parts[i - 1]);
+          }
+        } else if (rooted) hit = re.test(path);
+        else hit = parts.some((seg) => re.test(seg));
+        if (hit) ignored = !neg;
+      }
+      return ignored;
     }
 
     cmd_status(args, p) {
@@ -366,7 +415,7 @@
       }
       const head = this.headTree();
       const all = new Set([...Object.keys(head), ...Object.keys(this.index), ...Object.keys(this.workdir)]);
-      const staged = [], unstaged = [], untracked = [], unmerged = [];
+      const staged = [], unstaged = [], untracked = [], unmerged = [], ignored = [];
       const conflictFiles = this.merging ? this.merging.conflicts : [];
       for (const f of [...all].sort()) {
         if (conflictFiles.includes(f) && !Object.prototype.hasOwnProperty.call(this.index, f)) {
@@ -382,7 +431,7 @@
         if (stagedDiff) {
           staged.push(ii ? (ih ? `modified:   ${f}` : `new file:   ${f}`) : `deleted:    ${f}`);
         }
-        if (iw && !ii && !ih) untracked.push(f);
+        if (iw && !ii && !ih) { if (this.isIgnored(f)) ignored.push(f); else untracked.push(f); }
         else if (!untracked.includes(f) && workDiff && !(ii !== ih)) unstaged.push(ii ? `modified:   ${f}` : `deleted:    ${f}`);
         else if (workDiff && untracked.includes(f)) { /* skip */ }
       }
@@ -407,6 +456,11 @@
         untracked.forEach((f) => p('  ' + f, 'err'));
         p('  (use "git add <file>..." to include in what will be committed)', 'dim');
       }
+      if (ignored.length && args.includes('--ignored')) {
+        p('Ignored files (diabaikan .gitignore):', 'warn');
+        ignored.forEach((f) => p('  ' + f, 'dim'));
+        p('  file ini tidak akan ikut git add . — memang itu tujuannya', 'dim');
+      }
       if (Object.keys(this.submodules).length) {
         p('Submodules:', 'warn');
         Object.entries(this.submodules).forEach(([path, sm]) => {
@@ -427,11 +481,21 @@
       if (all || targets.includes('.')) list = Object.keys(this.workdir);
       else list = targets;
 
+      const forceAdd = args.includes('-f') || args.includes('--force');
       let added = 0;
+      const skipped = [];
       for (const f of list) {
-        if (f in this.workdir) { this.index[f] = this.workdir[f]; added++; }
+        if (f in this.workdir) {
+          if (!forceAdd && !(f in this.index) && this.isIgnored(f)) { skipped.push(f); continue; }
+          this.index[f] = this.workdir[f]; added++;
+        }
         else if (f in this.index) { delete this.index[f]; added++; }
         else { p(`fatal: pathspec '${f}' tidak cocok dengan file apa pun`, 'err'); }
+      }
+      if (skipped.length) {
+        p('The following paths are ignored by .gitignore:', 'err');
+        skipped.forEach((f) => p('  ' + f, 'err'));
+        p('File itu sengaja tidak dilacak Git. Kalau memang mau dipaksa: git add -f <file>.', 'dim');
       }
       if (added) p(`✓ ${added} file masuk staging area`, 'ok');
     }
@@ -483,13 +547,42 @@
       }
     }
 
+    /* ---------- git check-ignore ---------- */
+    cmd_check_ignore(args, p) {
+      const targets = args.filter((a) => !a.startsWith('-'));
+      if (!targets.length) { p('pemakaian: git check-ignore <file>', 'err'); return; }
+      const pats = this.ignorePatterns();
+      if (!pats.length) { p('(tidak ada .gitignore di repo ini)', 'dim'); return; }
+      let hit = 0;
+      for (const f of targets) {
+        if (this.isIgnored(f)) {
+          hit++;
+          p(f, 'err');
+          p('  (dicocokkan oleh salah satu pola di .gitignore)', 'dim');
+        }
+      }
+      if (!hit) p('(tidak ada yang cocok — file itu TIDAK diabaikan)', 'dim');
+    }
+
     /* ---------- git clean ---------- */
     cmd_clean(args, p) {
-      const dry = args.includes('-n') || args.includes('--dry-run');
+      const dry = args.includes('--dry-run') || args.some((a) => /^-[a-zA-Z]*n/.test(a));
       const force = args.includes('--force') || args.some((a) => /^-[a-zA-Z]*f/.test(a));
-      // untracked = ada di folder kerja tapi tidak dikenal index
-      const untracked = Object.keys(this.workdir).filter((f) => !(f in this.index));
-      if (!untracked.length) { p('Tidak ada file untracked — tidak ada yang perlu dibersihkan.', 'dim'); return; }
+      const includeIgnored = args.some((a) => /^-[a-zA-Z]*x/.test(a));
+      // untracked = ada di folder kerja tapi tidak dikenal index (yang diabaikan .gitignore
+      // baru ikut kalau -x disebut)
+      const untracked = Object.keys(this.workdir)
+        .filter((f) => !(f in this.index) && (includeIgnored || !this.isIgnored(f)));
+      if (!untracked.length) {
+        p('Tidak ada file untracked — tidak ada yang perlu dibersihkan.', 'dim');
+        const hiddenIgnored = Object.keys(this.workdir)
+          .filter((f) => !(f in this.index) && this.isIgnored(f));
+        if (hiddenIgnored.length && !includeIgnored) {
+          p(`Ada ${hiddenIgnored.length} file yang diabaikan .gitignore (${hiddenIgnored.join(', ')}) — ` +
+            'tidak ikut disapu kecuali kamu pakai git clean -fdx.', 'dim');
+        }
+        return;
+      }
       if (!force && !dry) {
         p('fatal: clean.requireForce defaultnya true — pakai git clean -fd (atau -n untuk melihat dulu)', 'err');
         p(`Ada ${untracked.length} file untracked: ${untracked.join(', ')}`, 'dim');

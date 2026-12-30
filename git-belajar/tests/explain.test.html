@@ -76,6 +76,18 @@ const CASES = [
   ['git rm -r libs',                        'Dihapus rekursif',                              'rm -r folder'],
   ['echo s > sampah.txt',                   'working directory',                             'buat sampah.txt'],
   ['git clean -fdx',                        'diabaikan',                                     'clean -x'],
+  // ---- .gitignore ----
+  ['echo "*.log" > .gitignore',             'working directory',                             'buat .gitignore'],
+  ['echo 1 > debug.log',                    'working directory',                             'buat debug.log'],
+  ['echo 2 > catatan.txt',                  'working directory',                             'buat catatan.txt'],
+  ['git add .',                             'diabaikan',                                     'add melewati file .gitignore'],
+  ['git status --ignored',                  'diabaikan',                                     'status --ignored'],
+  ['git check-ignore debug.log',            'cocok dengan salah satu pola',                  'check-ignore kena'],
+  ['git check-ignore catatan.txt',          'tidak diabaikan',                               'check-ignore tidak kena'],
+  ['git add -f debug.log',                  'dipaksa',                                       'add -f paksa'],
+  ['git commit -m "tambah catatan"',        'Snapshot resmi',                                'commit catatan'],
+  ['echo 3 > y.log',                        'working directory',                             'buat y.log (ignored)'],
+  ['git clean -fdx',                        'menyapu juga file',                             'clean -fdx ikut ignored'],
 ];
 
 function run() {

@@ -422,6 +422,8 @@
     }
     if (sub === 'bisect') return null; // penjelasan bertahap (start / good / run / reset) lebih informatif
     if (sub === 'worktree' || sub === 'submodule' || sub === 'restore') return null;
+    if (sub === 'check-ignore') return null;
+    if (sub === 'add' && (/ignored by \.gitignore/i.test(out) || /(^|\s)-f\b|--force/.test(c))) return null;
     if (sub === 'stash') {
       if (/\bpop\b/.test(c)) return mk('git stash pop melakukan apa?', 'Mengembalikan perubahan yang disimpan tadi ke folder kerja', 'Menghapus perubahan yang disimpan tadi');
       if (/\bapply\b/.test(c)) return mk('Bedanya stash apply dengan stash pop?', 'Apply mengembalikan perubahan tapi entri stash-nya tetap ada di daftar', 'Apply mengembalikan perubahan lalu menghapus entri stash-nya');
@@ -480,8 +482,15 @@
 
     // ---- git perintah ----
     if (sub === 'init') return 'Mulai dari nol: repo dibuat, ada folder tersembunyi <code>.git</code> yang menyimpan semua riwayat. Belum ada commit apa pun.';
-    if (sub === 'status') return 'Ini "kamera pengawas": menunjukkan apa yang sudah di staging, apa yang belum, dan file baru yang belum dilacak. Aman dijalankan kapan saja.';
-    if (sub === 'add') return 'Perubahan file <b>dipindahkan ke staging area</b> \u2014 daftar calon isi commit berikutnya. Belum tersimpan permanen.';
+    if (sub === 'status') {
+      if (/--ignored/.test(c)) return 'Status ditambah daftar file yang <b>diabaikan</b> <code>.gitignore</code>. Berguna untuk memastikan file rahasia (.env) memang tidak akan pernah ikut ter-commit.';
+      return 'Ini "kamera pengawas": menunjukkan apa yang sudah di staging, apa yang belum, dan file baru yang belum dilacak. Aman dijalankan kapan saja.';
+    }
+    if (sub === 'add') {
+      if (/ignored by \.gitignore/i.test(out)) return 'File itu <b>diabaikan</b> <code>.gitignore</code>, jadi <code>git add</code> melewatinya \u2014 memang itu gunanya: file lokal seperti <code>.env</code> atau <code>node_modules/</code> tidak ikut ter-commit. Kalau benar-benar mau memaksa, <code>git add -f &lt;file&gt;</code> (tapi pikir dua kali: rahasia jadi ikut masuk riwayat).';
+      if (/(^|\s)-f\b|--force/.test(c)) return 'Dengan <code>-f</code> Git <b>dipaksa</b> memasukkan file yang diabaikan <code>.gitignore</code>. Ini melanggar tujuan .gitignore, jadi hanya untuk keadaan darurat.';
+      return 'Perubahan file <b>dipindahkan ke staging area</b> \u2014 daftar calon isi commit berikutnya. Belum tersimpan permanen.';
+    }
     if (sub === 'commit') {
       if (/--amend/.test(c)) return 'Commit terakhir <b>ditulis ulang</b> (pesan atau isinya). Karena isinya berubah, nomor hash-nya ikut berubah.';
       return `Snapshot resmi tersimpan di branch sebagai commit <code>${cid}</code>. Titik ini aman: bisa dikembalikan kapan pun lewat <code>git reflog</code>.`;
@@ -551,7 +560,7 @@
     if (sub === 'clean') {
       if (/requireForce/i.test(out)) return 'Git <b>menolak</b> jalan: tanpa <code>-f</code> perintah ini dianggap berbahaya, dan memang benar — file untracked tidak ada di riwayat, jadi sekali dihapus tidak ada reflog yang bisa mengembalikannya. Lihat dulu daftarnya dengan <code>git clean -n</code>, baru jalankan <code>git clean -fd</code> kalau sudah yakin.';
       if (/Tidak ada file untracked/i.test(out)) return 'Tidak ada file untracked di folder kerja — semuanya sudah dilacak Git, jadi <code>git clean</code> tidak ada yang perlu disapu.';
-      if (/(^|\s)-[a-zA-Z]*x\b/.test(c)) return 'Dengan <code>-x</code> Git menyapu juga file yang <b>diabaikan</b> <code>.gitignore</code> — file yang memang tidak pernah masuk Git. Hati-hati: file lokal berharga (mis. <code>.env</code>) biasanya bersembunyi di situ. Catatan: di simulator ini <code>.gitignore</code> belum disimulasikan, jadi hasilnya sama seperti <code>-fd</code>.';
+      if (/(^|\s)-[a-zA-Z]*x\b/.test(c)) return 'Dengan <code>-x</code> Git menyapu juga file yang <b>diabaikan</b> <code>.gitignore</code> — file yang memang tidak pernah masuk Git. Hati-hati: file lokal berharga (mis. <code>.env</code>) biasanya bersembunyi di situ. Biasakan <code>git clean -ndx</code> dulu untuk melihat daftarnya sebelum menghapus.';
       if (/(^|\s)(-n|--dry-run)\b/.test(c)) return 'Mode percobaan: tidak ada yang dihapus, hanya file untracked yang <i>akan</i> dihapus yang ditampilkan. Biasakan lihat dulu sebelum pakai <code>-fd</code>.';
       return 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
     }
@@ -586,6 +595,9 @@
     if (sub === 'restore') return /--staged/.test(c)
       ? 'File dikeluarkan dari staging (kebalikan <code>git add</code>). Perubahan di folder kerjamu tidak ikut hilang.'
       : 'Perubahan file dibuang dan diganti versi dari commit terakhir. Kalau perubahannya belum pernah di-commit, ini tidak bisa dikembalikan.';
+    if (sub === 'check-ignore') return /tidak ada yang cocok/i.test(out)
+      ? 'File itu <b>tidak</b> diabaikan \u2014 <code>git add</code> akan memasukkannya ke staging.'
+      : 'File itu cocok dengan salah satu pola di <code>.gitignore</code>, jadi Git melewatinya saat <code>git add .</code>. Cocokkan baris polanya kalau kamu heran kenapa file itu tidak muncul di daftar status.';
     if (sub === 'help') return 'Daftar perintah yang didukung simulator ini.';
     return '';
   }
@@ -607,7 +619,7 @@
       const iw = Object.prototype.hasOwnProperty.call(sim.workdir, f);
       let clsW = '', clsS = '';
       if (conflicts.includes(f)) clsW = 'conflict';
-      else if (iw && !ii && !ih) clsW = 'untracked';
+      else if (iw && !ii && !ih) clsW = (sim.isIgnored && sim.isIgnored(f)) ? 'ignored' : 'untracked';
       else if ((ii && !ih) || (ii && ih && sim.index[f] !== head[f])) clsS = 'staged';
       else if (iw && ii && sim.workdir[f] !== sim.index[f]) clsW = 'mod';
       else if (!iw && (ii || ih)) clsW = 'mod';
@@ -782,6 +794,12 @@
       hint: 'echo "sampah" > coretan.txt \u2192 git clean -n (lihat dulu) \u2192 git clean -fd',
       check: (s, h) => h.some((c) => /^git clean\s+-[a-zA-Z]*f/.test(c))
         && Object.keys(s.workdir).every((f) => f in s.index),
+    },
+    {
+      label: 'Cegah file rahasia ikut ter-commit dengan .gitignore',
+      hint: 'echo ".env" > .gitignore \u2192 echo "API_KEY=rahasia" > .env \u2192 git add . \u2192 git commit -m "..." \u2192 lalu cek: git status --ignored',
+      check: (s) => ('.gitignore' in s.workdir) && ('.env' in s.workdir) && !('.env' in s.index)
+        && s.isIgnored && s.isIgnored('.env') && s.commitCount() > 0,
     },
   ];
 
@@ -1341,6 +1359,10 @@
       ['git rm --cached <file>', 'Lepas file dari Git tapi biarkan di folder (jadi untracked)'],
       ['git clean -n', 'Lihat dulu file untracked mana yang akan dihapus'],
       ['git clean -fd', 'Sapu bersih file untracked (tidak bisa dibatalkan)'],
+      ['git clean -fdx', 'Ikut menyapu file yang diabaikan .gitignore — hati-hati .env!'],
+      ['git status --ignored', 'Lihat file mana yang diabaikan .gitignore'],
+      ['git check-ignore <file>', 'Cek apakah sebuah file cocok dengan pola .gitignore'],
+      ['git add -f <file>', 'Paksa memasukkan file yang diabaikan (hindari kalau berisi rahasia)'],
     ]],
     ['Remote & GitHub', [
       ['git remote add origin <url>', 'Hubungkan repo lokal ke repo GitHub'],
