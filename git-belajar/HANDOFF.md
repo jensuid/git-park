@@ -40,7 +40,27 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: auto-scroll sopan untuk animasi (solo + papan tim)
+### Sesi ini: auto-scroll semua animasi + Putar berhenti saat gulir manual
+- `mountPlayer` sekarang menjaga caption sendiri: setelah `opts.onShow(i)`,
+  `root = host.parentElement` (host = `.fl-controls`) dicari `.fl-caption` + papan
+  (`fl-board | cf-board | bs-board | st-board | ch-board | pr-board`) lalu
+  `flKeepInView(papan, caption)`. Ini otomatis mencakup **duel, conflict, squash,
+  bisect, stash, cherry, solo** — tidak perlu satu-satu di `draw()`.
+  (Pemanggilan `flKeepInView(board, caption)` di `draw()` solo dihapus.)
+- Papan tim memakai `captionScroll: false` (baris aktif tetap targetnya, lihat sesi
+  sebelumnya).
+- **Putar berhenti sendiri kalau pengguna menggulir**: di tick `setInterval`, kalau
+  `Date.now() < flAutoScrollMuteUntil` → `stop()` dan tidak maju. `start()` me-reset
+  mute ke 0, jadi menekan Putar = niat eksplisit boleh menggulir otomatis lagi.
+- Verifikasi (probe iframe, Chrome headless, virtual time):
+  bisect di tab Konsep 414x560: caption `top 228` tetap aman; **tekan Putar → `wheel`
+  → setelah 1 interval label kembali "▶ Putar", dot tetap 1**; tanpa gulir manual →
+  dot maju ke 2 dan label tetap "❚❚ Jeda".
+  Solo 414x520 langkah 11: `scrollY 707 → 802`, caption `228–504` aman.
+  Papan tim (`wf=team`) 414x520 langkah 10: `scrollY 1998 → 2453`, baris `445–500` aman.
+  `node --check js/flow.js` OK, `tests/run.sh` 28/28.
+
+### Sesi sebelumnya: auto-scroll sopan untuk animasi (solo + papan tim)
 - `js/flow.js`: `teamKeepInView` -> **`flKeepInView(scope, el)`** (generik, dipakai dua
   animasi): papan tim `draw(k)` -> `flKeepInView(wrap, cur)`; DAG solo `draw(k)` ->
   `flKeepInView(board, caption)` (caption = judul + penjelasan + perintah, bagian yang
@@ -402,8 +422,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git push --force-with-lease`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
-- Auto-scroll papan tim + DAG solo + guard gulir manual → **selesai** (lihat sesi ini).
-- Ide berikut: tombol "Putar" ikut berhenti setelah gulir manual (sekarang baru
-  auto-scroll-nya yang diam); animasi `renderFlowDuel`, `renderFlowConflict`,
-  `renderFlowSquash`, `renderFlowBisect`, `renderFlowStash`, `renderFlowCherry`
-  belum punya auto-scroll.
+- Auto-scroll semua animasi + Putar berhenti setelah gulir manual → **selesai** (lihat sesi ini).
+- Ide berikut: `?auto=` varian untuk reflog/tag/worktree/submodule; perluas
+  `explainFor` untuk `git rm` / `git clean`; tombol "Putar" lanjut otomatis dari
+  langkah terakhir (sekarang berhenti di ujung).

@@ -52,10 +52,13 @@
     }
     function start() {
       if (timer) return;
+      flAutoScrollMuteUntil = 0;   // niat eksplisit: boleh menggulir otomatis lagi
       play.innerHTML = '❚❚ Jeda';
       bar.classList.add('playing');
       timer = setInterval(() => {
         if (i >= total - 1) { stop(); return; }
+        // pengguna menggulir sendiri -> jangan lanjut, jangan rebut gulir
+        if (Date.now() < flAutoScrollMuteUntil) { stop(); return; }
         show(i + 1);
       }, opts.interval || 2800);
     }
@@ -69,6 +72,13 @@
         d.classList.toggle('done', n < i);
       });
       opts.onShow(i);
+      // caption (judul + penjelasan + perintah) ikut dijaga terlihat
+      if (opts.captionScroll !== false) {
+        const root = host.parentElement || host;   // host = div .fl-controls
+        const cap = root.querySelector('.fl-caption');
+        const bd = root.querySelector('.fl-board, .cf-board, .bs-board, .st-board, .ch-board, .pr-board');
+        if (cap && bd) flKeepInView(bd, cap);
+      }
     }
 
     prev.addEventListener('click', () => { stop(); show(i - 1); });
@@ -344,7 +354,6 @@
       caption.classList.remove('fl-pop');
       void caption.offsetWidth;
       caption.classList.add('fl-pop');
-      flKeepInView(board, caption);
     }
 
     mountPlayer(controls, { count: SOLO.length, interval: 3200, onShow: draw, param: 'flow' });
@@ -534,7 +543,8 @@
       flKeepInView(wrap, cur);
     }
 
-    const player = mountPlayer(controls, { count: TEAM.length, interval: 3000, onShow: draw, param: 'flowteam' });
+    // captionScroll dimatikan: papan tim sudah menggulir sendiri ke baris aktif
+    const player = mountPlayer(controls, { count: TEAM.length, interval: 3000, onShow: draw, param: 'flowteam', captionScroll: false });
     window.addEventListener('resize', () => draw(player.index));
     window.__flowRedraw = () => draw(player.index);
   }
