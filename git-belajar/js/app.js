@@ -40,7 +40,7 @@
   function buildSubNavs() {
     const topbar = $('.topbar');
     $$('.tab-page').forEach((tab) => {
-      const heads = Array.from(tab.querySelectorAll('.hero-card h2, .sec-title'));
+      const heads = Array.from(tab.querySelectorAll('.sec-title'));
       if (heads.length < 5) return; // tab pendek tidak perlu
       const nav = document.createElement('nav');
       nav.className = 'subnav';
@@ -361,9 +361,14 @@
       return mk('Setelah git switch, file di folder kerja...', 'Ikut menyesuaikan ke versi commit branch tujuan', 'Tetap sama persis seperti sebelum pindah');
     }
     if (sub === 'push') {
+      /* kasus khusus (force, --force-with-lease, -u, hapus branch) lebih pas dapat penjelasan
+         panjang daripada kuis dua pilihan — kembalikan null supaya teks explainFor yang tampil */
+      if (/--force-with-lease|--force|\s-f\b|--delete|-u\b|--set-upstream/.test(c)) return null;
       if (/--tags/.test(c)) return mk('Kenapa harus git push --tags?', 'Karena push biasa tidak ikut mengirim tag', 'Karena tag terlalu besar untuk push biasa');
       return mk('git push melakukan apa?', 'Mengirim commit lokal ke GitHub', 'Mengambil commit terbaru dari GitHub ke komputermu');
     }
+    if (sub === 'bisect') return null; // penjelasan bertahap (start / good / run / reset) lebih informatif
+    if (sub === 'worktree' || sub === 'submodule' || sub === 'restore') return null;
     if (sub === 'stash') {
       if (/pop/.test(c)) return mk('git stash pop melakukan apa?', 'Mengembalikan perubahan yang disimpan tadi ke folder kerja', 'Menghapus perubahan yang disimpan tadi');
       return mk('Setelah git stash, perubahanmu ada di mana?', 'Di laci stash; folder kerja jadi bersih', 'Di staging, siap di-commit');
@@ -437,7 +442,13 @@
       return 'Semua commit branch kamu <b>dipindahkan ke atas</b> branch tujuan. Riwayat jadi lurus; nomor hash-nya berubah karena ini commit baru.';
     }
     if (sub === 'cherry-pick') return conflict ? 'Commit itu bentrok dengan isi branch sekarang. Selesaikan filenya, lalu <code>git cherry-pick --continue</code>.' : 'Satu commit dari branch lain <b>disalin</b> ke branch ini. Commit aslinya tetap di tempatnya.';
-    if (sub === 'bisect') return /found|ditemukan|Pertama rusak|commit jahat/i.test(out) ? 'Ketemu! Git menyempitkan pencarian sampai commit terkecil yang membuat bug muncul.' : 'Git sedang membagi dua riwayat: kamu memberi tahu "bagus" atau "rusak", dan ruang pencariannya menyusut setengah.';
+    if (sub === 'bisect') {
+      if (/^\s*git bisect run/.test(c)) return 'Git menjalankan skrip tesmu sendiri di tiap langkah dan membaca kode keluarnya: <code>0</code> = bagus, selain itu = rusak. Kamu tinggal menunggu \u2014 commit perusaknya ditemukan otomatis.';
+      if (/^\s*git bisect reset/.test(c)) return 'Pencarian bisect selesai dan HEAD kamu dikembalikan ke branch semula sebelum bisect dimulai.';
+      if (/^\s*git bisect start/.test(c)) return 'Pencarian dimulai. Tugasmu: tandai satu commit yang <i>terbukti rusak</i> dan satu yang <i>terbukti bagus</i>, lalu Git mencari titik tengahnya.';
+      if (/found|ditemukan|Pertama rusak|commit jahat/i.test(out)) return 'Ketemu! Git menyempitkan pencarian sampai commit terkecil yang membuat bug muncul.';
+      return 'Git sedang membagi dua riwayat: kamu memberi tahu "bagus" atau "rusak", dan ruang pencariannya menyusut setengah.';
+    }
     if (sub === 'reset') {
       if (/--soft/.test(c)) return 'Branch mundur, tapi perubahannya <b>masih di staging</b>. Cocok untuk mengubah susunan commit terakhir.';
       if (/--hard/.test(c)) return 'Branch, staging, dan folder kerja <b>dikembalikan</b> ke commit itu. Commit yang tadi di depannya hilang dari riwayat \u2014 tapi masih ada di panel Reflog kalau kamu menyesal.';
@@ -454,14 +465,34 @@
     if (sub === 'tag') return /^\s*git tag\s*$/.test(c) ? 'Daftar penanda rilis yang ada.' : /-d\b/.test(c) ? 'Tag dihapus (lokal saja).' : 'Penanda rilis dipasang di sebuah commit. Enaknya: bisa dijadikan patokan "versi 1.0.0" tanpa memo hash. Kirim ke GitHub dengan <code>git push --tags</code>.';
     if (sub === 'blame') return 'Setiap baris file diberi pemilik: commit terakhir yang mengubahnya, penulisnya, dan kapan. Paling berguna saat mencari "siapa dan kenapa baris ini ditulis".';
     if (sub === 'remote') return 'Alamat GitHub disimpan dengan nama <code>origin</code>, supaya kamu bisa menulis <code>git push</code> tanpa URL panjang.';
-    if (sub === 'push') return /--tags/.test(c) ? 'Tag dikirim ke GitHub \u2014 push biasa tidak mengirim tag.' : 'Commit lokal diunggah ke GitHub. Setelah ini orang lain bisa melihat dan mengambilnya.';
+    if (sub === 'push') {
+      if (/--force-with-lease/.test(c)) return 'Push paksa versi <b>aman</b>: hanya menimpa kalau branch di GitHub belum diubah orang lain sejak kamu terakhir mengambilnya. Kalau ada yang mendorong duluan, push-nya ditolak \u2014 jadi tidak ada kerjaan mereka yang hilang.';
+      if (/--force|-f\b/.test(c)) return 'Push paksa: commit di GitHub <b>diganti</b> versi lokalmu, termasuk riwayat yang sudah kamu tulis ulang (rebase atau amend). Kalau ada orang lain yang sudah memakai commit lama itu, kerjaan mereka hilang. Untuk branch bersama, pakai <code>--force-with-lease</code>.';
+      if (/--delete|:\s*[\w.-]+$/.test(c)) return 'Branch di GitHub dihapus. Commit lokalmu tetap ada \u2014 yang hilang hanya label branch di remote.';
+      if (/--tags/.test(c)) return 'Tag dikirim ke GitHub \u2014 push biasa tidak mengirim tag.';
+      if (/-u\b|--set-upstream/.test(c)) return 'Commit dikirim ke GitHub <b>dan</b> branch lokal diikat ke branch remote. Setelah ini cukup <code>git push</code> tanpa argumen.';
+      return 'Commit lokal diunggah ke GitHub. Setelah ini orang lain bisa melihat dan mengambilnya.';
+    }
     if (sub === 'pull') return 'Mengambil commit baru dari GitHub lalu menggabungkannya ke branch lokal. Kalau tidak ada yang baru, hasilnya "Already up to date".';
     if (sub === 'fetch') return 'Git hanya <b>melihat</b> apa yang baru di GitHub, tanpa mengubah file kerjamu. Aman.';
     if (sub === 'clone') return 'Repo GitHub disalin lengkap ke komputermu: semua commit, semua branch, semua riwayat. Git tetap, tidak di-download ulang.';
     if (sub === 'reflog') return 'Catatan semua posisi HEAD dari waktu ke waktu. Commit yang "hilang" karena reset masih tercatat di sini dan bisa dibalikkan.';
     if (sub === 'show') return 'Isi satu commit secara detail: pesan, penulis, dan file apa saja yang berubah.';
-    if (sub === 'worktree') return 'Satu repo, banyak folder. Worktree membiarkanmu membuka dua branch sekaligus (mis. hotfix) tanpa menyentuh folder utama.';
-    if (sub === 'submodule') return 'Repo lain dititipkan di dalam repo ini dan dipin ke satu commit. Seperti memakai library versi tertentu.';
+    if (sub === 'worktree') return /remove|prune/.test(c)
+      ? 'Worktree dilepas. Foldernya sudah tidak dipakai; branch dan commit-nya tetap aman di repo.'
+      : /add/.test(c)
+        ? 'Folder kedua dibuat untuk branch lain: bisa buka hotfix tanpa mengusik folder yang sedang kamu pakai. Commit-nya tetap satu repo yang sama.'
+        : 'Satu repo, banyak folder. Worktree membiarkanmu membuka dua branch sekaligus (mis. hotfix) tanpa menyentuh folder utama; tiap folder punya staging sendiri tapi berbagi riwayat commit.';
+    if (sub === 'submodule') return /update/.test(c)
+      ? 'Isi folder submodule disamakan dengan commit yang dipin repo ini \u2014 bukan commit terbaru. Inilah yang perlu dijalankan setelah <code>git clone</code> atau <code>git pull</code> kalau foldernya kosong.'
+      : /add/.test(c)
+        ? 'Repo lain didaftarkan sebagai submodule dan <b>dipin ke satu commit</b>, supaya proyekmu tidak ikut berubah begitu repo itu diperbarui.'
+        : /status/.test(c)
+          ? 'Cek apakah folder submodule berisi commit yang sesuai dengan pin di repo ini.'
+          : 'Repo lain dititipkan di dalam repo ini dan dipin ke satu commit. Seperti memakai library versi tertentu.';
+    if (sub === 'restore') return /--staged/.test(c)
+      ? 'File dikeluarkan dari staging (kebalikan <code>git add</code>). Perubahan di folder kerjamu tidak ikut hilang.'
+      : 'Perubahan file dibuang dan diganti versi dari commit terakhir. Kalau perubahannya belum pernah di-commit, ini tidak bisa dikembalikan.';
     if (sub === 'help') return 'Daftar perintah yang didukung simulator ini.';
     return '';
   }

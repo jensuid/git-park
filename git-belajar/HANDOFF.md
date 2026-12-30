@@ -246,6 +246,18 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
   terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
 
+### Paket 6 — perluasan penjelasan + sub-nav dirapikan
+- **`explainFor`** (`js/app.js`) kini membedakan kasus yang sebelumnya dijawab generik:
+  `push --force-with-lease` / `--force` / `--delete` / `-u`, `bisect start|run|reset`,
+  `worktree add|remove`, `submodule add|update|status`, dan `restore [--staged]`.
+- **`explainQuizFor`**: untuk kasus khusus itu kuis 2 pilihan diganti penjelasan penuh
+  (`return null` → teks `explainFor` yang tampil). Kuis generik untuk push/stash/merge tetap.
+- **Sub-nav tidak lagi menduplikasi judul hero** — pil diambil dari `.sec-title` saja
+  (konsep 10, github 6, workflow 13 pil).
+- Verifikasi: 17 perintah dijalankan lewat `#termIn` di Chrome headless; semuanya
+  mengeluarkan teks yang dimaksud (push varian, bisect, worktree, submodule, restore).
+  Screenshot 1440 konsep: pil pertama = "Persiapan awal sekali seumur…", aktif, hero di bawahnya.
+
 ### Paket 5 — navigasi & keseimbangan layout
 - **Sub-nav sticky** (`style.css` `.subnav*` + `js/app.js` `buildSubNavs()`):
   dibangun otomatis dari `.hero-card h2, .sec-title` untuk tab yang punya >= 5 bagian
