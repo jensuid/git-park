@@ -91,6 +91,12 @@ git-belajar/
 4. **Glosarium** — HEAD, detached HEAD, origin, upstream, origin/main, backport,
    force-push, fast-forward.
 
+## Navigasi
+
+- Tab panjang (Konsep, GitHub, Workflow) punya **sub-nav sticky** yang dibuat otomatis dari
+  judul bagian: klik pil untuk lompat, pil aktif mengikuti posisi scroll.
+- Di simulator, kolom terminal menempel saat panel kanan di-scroll (desktop >= 1000px).
+
 ## Aksesibilitas
 
 - Menghormati `prefers-reduced-motion` (animasi & transisi dimatikan).

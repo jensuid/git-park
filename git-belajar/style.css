@@ -184,6 +184,12 @@ ul.clean li { margin: .4em 0; }
 /* ---------------- simulator ---------------- */
 .sim { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1000px) { .sim { grid-template-columns: 1fr; } }
+/* kolom kiri menempel saat scroll → terminal selalu terlihat walau panel kanan panjang */
+.sim-left { display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  position: sticky; top: 88px; align-self: start; }
+.sim-left .term { max-height: 620px; }
+@media (max-width: 1000px) { .sim-left { position: static; } .term-out { max-height: 460px; } }
+@media (max-height: 820px) { .sim-left { position: static; } }
 .sim > * { min-width: 0; }
 
 .term {
@@ -200,7 +206,7 @@ ul.clean li { margin: .4em 0; }
 .term-title { margin-left: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 
 .term-out {
-  flex: 1; overflow-y: auto; padding: 14px 15px; max-height: 460px;
+  flex: 1; overflow-y: auto; padding: 14px 15px; min-height: 260px;
   font-family: var(--mono); font-size: 12.6px; line-height: 1.62;
 }
 .term-out .ln { white-space: pre-wrap; word-break: break-word; }
@@ -951,4 +957,32 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--green); o
   }
   .btn:hover, .fl-btn:hover:not(:disabled), .back-btn:hover, .map-card:hover { transform: none !important; }
   .fl-dot.on::after { transform: translate(-50%, -50%) scale(1.6) !important; }
+}
+
+/* =============================================================
+   Sub-navigasi sticky untuk tab yang panjang
+   ============================================================= */
+.subnav {
+  position: sticky; top: 68px; z-index: 12;
+  display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+  margin: 0 0 18px; padding: 8px 10px;
+  background: rgba(15, 21, 36, .92);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line); border-radius: 12px;
+  scrollbar-width: none;
+}
+.subnav::-webkit-scrollbar { display: none; }
+.subnav-btn {
+  flex: 0 0 auto; font: inherit; font-size: 12.5px; color: var(--muted);
+  background: transparent; border: 1px solid transparent; border-radius: 99px;
+  padding: 6px 12px; min-height: 30px; cursor: pointer; white-space: nowrap;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.subnav-btn:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.subnav-btn.on {
+  color: #d7fbe9; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.45);
+}
+@media (max-width: 700px) {
+  .subnav { top: 56px; padding: 6px; margin-bottom: 14px; }
+  .subnav-btn { font-size: 12px; padding: 6px 10px; }
 }

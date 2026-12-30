@@ -34,6 +34,61 @@
     }
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  /* ---------- sub-navigasi sticky untuk tab yang panjang ---------- */
+  const subNavs = [];
+  function buildSubNavs() {
+    const topbar = $('.topbar');
+    $$('.tab-page').forEach((tab) => {
+      const heads = Array.from(tab.querySelectorAll('.hero-card h2, .sec-title'));
+      if (heads.length < 5) return; // tab pendek tidak perlu
+      const nav = document.createElement('nav');
+      nav.className = 'subnav';
+      nav.setAttribute('aria-label', 'Navigasi bagian halaman');
+      heads.forEach((h, i) => {
+        if (!h.id) h.id = `${tab.id}-sec-${i}`;
+        const label = h.textContent.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'subnav-btn';
+        const short = label.length > 30 ? label.slice(0, 28).trim() + '…' : label;
+        b.textContent = short || `Bagian ${i + 1}`;
+        b.dataset.target = h.id;
+        b.addEventListener('click', () => {
+          const navH = nav.offsetHeight;
+          const y = h.getBoundingClientRect().top + window.scrollY - (topbar.offsetHeight + navH + 14);
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+        });
+        nav.appendChild(b);
+      });
+      tab.insertBefore(nav, tab.firstElementChild);
+      const btns = Array.from(nav.children);
+      let ticking = false;
+      const spy = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          if (!tab.classList.contains('active')) return;
+          const line = topbar.offsetHeight + nav.offsetHeight + 40;
+          let cur = 0;
+          heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= line) cur = i; });
+          btns.forEach((b, i) => b.classList.toggle('on', i === cur));
+        });
+      };
+      window.addEventListener('scroll', spy, { passive: true });
+      spy();
+      subNavs.push({ nav, tab, spy });
+    });
+  }
+  function syncSubNavTop() {
+    const h = $('.topbar').offsetHeight;
+    subNavs.forEach(({ nav }) => { nav.style.top = `${h}px`; });
+  }
+  buildSubNavs();
+  syncSubNavTop();
+  window.addEventListener('resize', syncSubNavTop);
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
 
   /* ---------------------------------------------------------

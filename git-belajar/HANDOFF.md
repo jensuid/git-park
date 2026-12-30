@@ -246,6 +246,25 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
   terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
 
+### Paket 5 — navigasi & keseimbangan layout
+- **Sub-nav sticky** (`style.css` `.subnav*` + `js/app.js` `buildSubNavs()`):
+  dibangun otomatis dari `.hero-card h2, .sec-title` untuk tab yang punya >= 5 bagian
+  (konsep 11, github 7, workflow 14; cheatsheet/simulator/kuis dilewati).
+  Tiap pil: scroll ke bagian dengan offset `topbar + subnav + 14px`; `spy()` menandai pil
+  aktif saat scroll (rAF + passive), dipanggil sekali setelah build.
+  `syncSubNavTop()` menyetel `nav.style.top = topbar.offsetHeight` (ikut resize).
+  Scroll memakai `behavior:'auto'` bila `prefers-reduced-motion: reduce`.
+- **Simulator**: `.sim-left` sekarang `position: sticky; top: 88px` (mati di <=1000px lebar
+  dan <=820px tinggi), `.term { max-height: 620px }`, `.term-out` tanpa `max-height: 460px`
+  di desktop (tetap 460 di layar sempit). Terminal + panel "Apa yang terjadi?" + quick cmds
+  ikut menempel saat panel kanan di-scroll.
+- Verifikasi: probe 1440 — `.sim-left` top 97 → 88 setelah scroll 700, terminal utuh di
+  viewport; 3 sub-nav terbentuk (11/7/14 pil), `nav.style.top` 71px; aritmetika scroll
+  diuji: heading mendarat tepat 14px di bawah nav; 414px — `scrollWidth 399` di konsep,
+  workflow, simulator, `over` hanya elemen di dalam kontainer scroll (`.subnav-btn`, `.zone`).
+  Catatan: Chrome headless tidak menganimasi `behavior:'smooth'`, jadi smooth-scroll hanya
+  diverifikasi rumusnya, bukan animasinya.
+
 ### Verifikasi
 - `node --check js/engine.js js/app.js js/flow.js` OK.
 - Uji engine lewat node (shim `global.window = {}`): push non-ff ditolak,
@@ -253,8 +272,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   pickaxe, `diff main fitur`, `branch -d` vs `-D`, `log --graph --all`, `config`.
 - Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`),
   tidak ada error JS; cheatsheet 73 baris, semua entri baru muncul, `| head -5` hilang.
-- Sudah dikerjakan: paket 3 & 4 (di atas). Belum: paket 5 review (sub-nav sticky untuk tab
-  panjang, keseimbangan tinggi terminal vs kolom kanan).
+- Sudah dikerjakan: paket 3, 4, 5 (di atas) — semua temuan review sudah ditangani.
+  Kandidat berikutnya: lihat daftar di bawah.
 
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,
