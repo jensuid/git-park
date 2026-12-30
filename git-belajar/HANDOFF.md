@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi animasi `git stash` + `git cherry-pick` (tab Konsep).
+Terakhir diperbarui: sesi **peta cepat animasi → simulator** + skenario `stash` di simulator.
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
@@ -40,7 +40,19 @@ Terakhir diperbarui: sesi animasi `git stash` + `git cherry-pick` (tab Konsep).
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: animasi `git stash` + `git cherry-pick` (tab 1 · Konsep)
+### Sesi ini: peta cepat animasi → simulator (tab 1 · Konsep)
+1. Section **"🗺 Peta cepat: animasi → simulator"** di awal tab **1 · Konsep**,
+   sebelum "Tiga area + satu remote" — `<div class="map-grid" id="simMap">` (diisi JS).
+2. `js/app.js`: `SIM_MAP[]` (11 kartu: demo, stash, cherry, bisect, conflict, rebase,
+   squash, worktree, reflog, tag, submodule). Klik kartu → `showTab('simulator')`,
+   scroll ke `#term`, lalu jalankan `run()` masing-masing (skenario yang sama dengan
+   `?auto=`).
+3. `js/app.js`: skenario baru `runStashScenario()` + `?auto=stash`.
+4. `style.css`: blok `.map-*` (grid auto-fill 268px; `@media(max-width:560px)` satu kolom).
+5. Verifikasi: `node --check` OK; screenshot 1440px rapi; probe klik kartu → tab aktif
+   `simulator` dan terminal menjalankan skenario stash; 414px → `scrollWidth 399`, `over: []`.
+
+### Sesi sebelumnya: animasi `git stash` + `git cherry-pick` (tab 1 · Konsep)
 1. Dua section baru di tab **1 · Konsep**, setelah `flowDuel`:
    `<div class="flow-card" id="flowStash">` dan `<div class="flow-card" id="flowCherry">`.
 2. `js/flow.js`: `STASH[]` + `renderFlowStash(host)` — board HTML dua panel
@@ -163,7 +175,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 `?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
 (lompat ke langkah animasi), `?duel=<1..5>` (langkah merge vs rebase),
 `?conflict=<1..5>` (langkah konflik merge), `?squash=<1..5>` (langkah `rebase -i`),
-`?bisect=<1..5>` (langkah git bisect), `?stash=<1..5>`, `?cherry=<1..5>`,`
+`?bisect=<1..5>` (langkah git bisect), `?stash=<1..5>`, `?cherry=<1..5>`,
+`?auto=stash` (skenario simulator baru),`
 `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.

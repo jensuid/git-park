@@ -875,3 +875,20 @@ ul.clean li { margin: .4em 0; }
 
 .ch-e.ch-picked { stroke-opacity: 0; transition: stroke-opacity .35s ease; }
 .ch-e.ch-picked.on { stroke-opacity: .6; }
+
+/* ---------- peta cepat animasi → simulator ---------- */
+.map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 10px; margin: 4px 0 6px; }
+.map-card { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.02);
+  color: inherit; font: inherit; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.map-card:hover { border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.06); transform: translateY(-1px); }
+.map-ico { font-size: 18px; line-height: 1; flex: 0 0 auto; }
+.map-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.map-title { font-family: var(--mono); font-size: 13px; color: #cfe2ff; }
+.map-desc { font-size: 11.5px; color: #8b9ab3; overflow: hidden; text-overflow: ellipsis; }
+.map-go { font-size: 11px; color: #6ee7b7; flex: 0 0 auto; opacity: .75; }
+.map-card:hover .map-go { opacity: 1; }
+@media (max-width: 560px) {
+  .map-grid { grid-template-columns: 1fr; }
+  .map-desc { white-space: normal; }
+}

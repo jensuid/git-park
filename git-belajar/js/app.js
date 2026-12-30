@@ -759,6 +759,30 @@
     print('  git cherry-pick <id-commit-fix>    \u2192 salin commit itu ke main', 'title');
   }
 
+  // Skenario stash
+  async function runStashScenario() {
+    sim.reset();
+    window.GitGraph.reset(graphEl);
+    termOut.innerHTML = '';
+    print('\u2014 Skenario stash: kerjaan setengah jadi, tapi harus pindah branch sekarang juga. \u2014', 'warn');
+    await runScript([
+      'git init',
+      'echo "app utama" > app.js',
+      'git add .',
+      'git commit -m "base: app.js"',
+      'echo "isi baru" >> app.js',
+      'echo "warna baru" >> style.css',
+      'git status',
+    ], 290);
+    print('', '');
+    print('Ada bug mendesak di branch lain, tapi dua file ini belum siap di-commit.', 'warn');
+    print('Simpan dulu ke "laci", folder kerja jadi bersih:', 'dim');
+    print('  git stash                 \u2192 simpan perubahan, folder kerja bersih', 'title');
+    print('  git switch -c hotfix      \u2192 pindah branch dengan aman', 'title');
+    print('  git stash list            \u2192 lihat isi laci', 'title');
+    print('  git stash pop             \u2192 ambil lagi perubahannya', 'title');
+  }
+
   // Skenario bisect
   async function runBisectScenario() {
     sim.reset();
@@ -1304,6 +1328,47 @@
   }
   window.flowEnsure = ensureFlow;
 
+  /* ---------------------------------------------------------
+     PETA CEPAT: animasi -> simulator
+  --------------------------------------------------------- */
+  const SIM_MAP = [
+    { id: 'demo', icon: '🚀', t: 'Demo dasar', d: 'init → add → commit → branch → merge', run: () => $('#demoBtn').click() },
+    { id: 'stash', icon: '🍶', t: 'git stash', d: 'simpan perubahan setengah jadi ke “laci”', run: () => runStashScenario() },
+    { id: 'cherry', icon: '🍒', t: 'git cherry-pick', d: 'salin satu commit dari branch lain', run: () => runCherryPickScenario() },
+    { id: 'bisect', icon: '🪲', t: 'git bisect', d: 'cari commit perusak dengan 3 tes', run: () => runBisectScenario() },
+    { id: 'conflict', icon: '⚔️', t: 'Konflik merge', d: 'penanda konflik dan cara menyelesaikannya', run: () => runConflictScenario() },
+    { id: 'rebase', icon: '📏', t: 'git rebase', d: 'riwayat lurus di atas main', run: async () => { await runRebaseScenario(); exec('git rebase main'); } },
+    { id: 'squash', icon: '🧹', t: 'rebase -i / squash', d: '3 commit digabung jadi 1', run: async () => { await runSquashScenario(); exec('git rebase -i HEAD~3'); } },
+    { id: 'worktree', icon: '🌳', t: 'git worktree', d: 'dua folder kerja untuk satu repo', run: () => runWorktreeScenario() },
+    { id: 'reflog', icon: '🧯', t: 'git reflog', d: 'menyelamatkan commit yang “hilang”', run: () => runReflogScenario() },
+    { id: 'tag', icon: '🏷️', t: 'git tag', d: 'menandai rilis v1.0', run: () => runTagScenario() },
+    { id: 'submodule', icon: '📦', t: 'git submodule', d: 'repo di dalam repo', run: () => runSubmoduleScenario() },
+  ];
+
+  const simMapEl = $('#simMap');
+  if (simMapEl) {
+    simMapEl.innerHTML = SIM_MAP.map((m) => `
+      <button class="map-card" data-sim="${m.id}">
+        <span class="map-ico">${m.icon}</span>
+        <span class="map-body">
+          <span class="map-title">${m.t}</span>
+          <span class="map-desc">${m.d}</span>
+        </span>
+        <span class="map-go">coba →</span>
+      </button>`).join('');
+
+    simMapEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.map-card');
+      if (!btn) return;
+      const item = SIM_MAP.find((m) => m.id === btn.dataset.sim);
+      if (!item) return;
+      showTab('simulator');
+      const term = $('#term');
+      if (term) setTimeout(() => term.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+      setTimeout(() => item.run(), 420);
+    });
+  }
+
   const chkBranch = $('#chkBranch');
   const chkCommit = $('#chkCommit');
   const chkOut = $('#chkOut');
@@ -1349,6 +1414,7 @@
   }
   if (URLP.get('auto') === 'demo') setTimeout(() => $('#demoBtn').click(), 60);
   if (URLP.get('auto') === 'conflict') setTimeout(() => runConflictScenario(), 60);
+  if (URLP.get('auto') === 'stash') setTimeout(() => runStashScenario(), 60);
   if (URLP.get('auto') === 'cherry') setTimeout(() => runCherryPickScenario(), 60);
   if (URLP.get('auto') === 'bisect') setTimeout(() => runBisectScenario(), 60);
   if (URLP.get('auto') === 'worktree') setTimeout(() => runWorktreeScenario(), 60);
