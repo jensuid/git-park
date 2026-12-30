@@ -215,6 +215,20 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   init → branch → commit → merge ff → conflict → rebase → squash → undo → push →
   cherry-pick → tag → reflog → blame → bisect → worktree → submodule.
 
+### Paket 3 — blok baru di tab Konsep (`index.html`)
+- **⚙️ Persiapan awal** (setelah hero-card): `git config --global user.name/user.email/
+  init.defaultBranch` + tabel + catatan "alur pertama kali pakai Git".
+- **🔎 Membaca riwayat** (sebelum nav-next): tabel 6 pertanyaan → perintah
+  (`log --oneline -5`, `log --oneline --graph --all`, `log -p`, `show <id>`,
+  `blame <file>`, `log -S "teks"`) + note pembeda blame vs pickaxe + variasi nyata
+  (`--author`, `--since`, `-- <file>`, `blame -L`).
+- **📖 Glosarium** (akhir tab Konsep): 8 istilah — HEAD, detached HEAD, origin,
+  upstream, origin/main, backport, force-push, fast-forward.
+- Tabel konsep sekarang 3 (`table.tbl`), tinggi tab Konsep naik ~8784px @414.
+- Verifikasi: probe iframe 414 → `scrollWidth 399`, `over` hanya elemen `.zone`
+  (diagram yang memang di-scroll horizontal, sudah ada sebelumnya); 3 tabel render;
+  screenshot 1440 bersih.
+
 ### Verifikasi
 - `node --check js/engine.js js/app.js js/flow.js` OK.
 - Uji engine lewat node (shim `global.window = {}`): push non-ff ditolak,
@@ -222,8 +236,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   pickaxe, `diff main fitur`, `branch -d` vs `-D`, `log --graph --all`, `config`.
 - Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`),
   tidak ada error JS; cheatsheet 73 baris, semua entri baru muncul, `| head -5` hilang.
-- Belum: //review paket 3–5// (blok "Persiapan awal & membaca riwayat", glosarium,
-  `prefers-reduced-motion`, sub-nav sticky).
+- Sudah dikerjakan: paket 3 (di atas). Belum: paket 4–5 review
+  (`prefers-reduced-motion`, `:focus-visible`, target sentuh, sub-nav sticky).
 
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,

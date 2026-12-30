@@ -54,6 +54,33 @@
     </p>
   </div>
 
+  <h2 class="sec-title">⚙️ Persiapan awal — sekali seumur hidup</h2>
+  <p class="sec-sub">
+    Sebelum commit pertama, Git perlu tahu <b>siapa kamu</b>. Tanpa ini, Git bisa menolak commit atau
+    menulis nama yang salah di semua riwayatmu. Cukup sekali per komputer.
+  </p>
+  <div class="code-block"><code>git config --global user.name "Nama Kamu"
+git config --global user.email "kamu@email.com"
+git config --global init.defaultBranch main</code></div>
+  <table class="tbl">
+    <thead><tr><th>Perintah</th><th>Gunanya</th></tr></thead>
+    <tbody>
+      <tr><td><code>user.name</code></td><td>Nama yang muncul di setiap commit (<code>Author</code>)</td></tr>
+      <tr><td><code>user.email</code></td><td>Email untuk menghubungkan commit ke akun GitHub-mu</td></tr>
+      <tr><td><code>init.defaultBranch main</code></td><td>Supaya <code>git init</code> langsung memakai <code>main</code>, bukan <code>master</code></td></tr>
+      <tr><td><code>git config --list</code></td><td>Cek semua isian yang sudah tersimpan</td></tr>
+    </tbody>
+  </table>
+  <p class="small">
+    <code>--global</code> berarti berlaku untuk <b>semua</b> repo di komputer ini. Simulator mendukung
+    <code>git config --global …</code> — coba di tab Simulator, nilainya langsung dipakai sebagai author commit berikutnya.
+  </p>
+  <div class="note">
+    <b>Alur pertama kali pakai Git:</b> <code>git config --global …</code> → <code>git init</code> (atau
+    <code>git clone &lt;url&gt;</code>) → <code>git add .</code> → <code>git commit -m "pesan"</code>.
+    Empat langkah itu sudah cukup untuk mulai.
+  </div>
+
   <h2 class="sec-title">🗖 Peta cepat: animasi → simulator</h2>
   <p class="sec-sub">
     Baru lihat animasinya dan ingin langsung mencoba? Klik salah satu — halaman pindah ke simulator
@@ -158,6 +185,51 @@
     Tekan <b>▶ Putar</b> — satu commit disalin ke <code>main</code>, lahir dengan hash baru.
   </p>
   <div class="flow-card" id="flowCherry"></div>
+
+  <h2 class="sec-title">🔎 Membaca riwayat — siapa, kapan, kenapa</h2>
+  <p class="sec-sub">
+    Commit yang rapi tidak berguna kalau kamu tidak bisa membacanya. Empat perintah ini menjawab hampir
+    semua pertanyaan sehari-hari. Semuanya ada di simulator.
+  </p>
+  <table class="tbl">
+    <thead><tr><th>Pertanyaanmu</th><th>Perintah</th><th>Yang kamu dapat</th></tr></thead>
+    <tbody>
+      <tr><td>Apa saja commit terakhir?</td><td><code>git log --oneline -5</code></td><td>5 commit terakhir, satu baris masing-masing</td></tr>
+      <tr><td>Semua branch kelihatan sekaligus?</td><td><code>git log --oneline --graph --all</code></td><td>Graf: mana yang bercabang, mana yang belum di-merge</td></tr>
+      <tr><td>Isi perubahannya apa?</td><td><code>git log -p</code></td><td>Riwayat <b>plus</b> baris yang ditambah/dihapus</td></tr>
+      <tr><td>Commit <code>a1b2c3d</code> isinya apa?</td><td><code>git show a1b2c3d</code></td><td>Pesan, penulis, dan daftar file commit itu</td></tr>
+      <tr><td>Siapa yang terakhir ubah baris ini?</td><td><code>git blame app.js</code></td><td>Tiap baris + commit + penulisnya</td></tr>
+      <tr><td>Commit mana yang menambah/menghapus teks "kode"?</td><td><code>git log -S "kode"</code></td><td><i>Pickaxe</i>: daftar commit yang menyentuh teks itu</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <b><code>blame</code> ≠ <code>log -S</code>.</b> <code>git blame</code> menjawab "siapa pemilik baris ini",
+    <code>git log -S</code> menjawab "commit mana yang memunculkan teks ini". Pertanyaan berbeda, perintah berbeda.
+  </div>
+  <p class="small">
+    Versi aslinya lebih kaya lagi: <code>git log --author="Budi"</code> (commit siapa saja),
+    <code>git log --since="2 weeks ago"</code> (sejak kapan), <code>git log -- main.js</code>
+    (hanya file itu), <code>git blame -L 10,20 app.js</code> (baris 10–20 saja).
+  </p>
+
+  <h2 class="sec-title">📖 Glosarium — istilah yang sering bikin bingung</h2>
+  <p class="sec-sub">
+    Delapan istilah ini muncul terus di dokumentasi, Stack Overflow, dan review kode. Sekali paham,
+    semuanya jadi jauh lebih tenang.
+  </p>
+  <table class="tbl">
+    <thead><tr><th>Istilah</th><th>Artinya</th><th>Kapan dipakai</th></tr></thead>
+    <tbody>
+      <tr><td><b>HEAD</b></td><td>Penunjuk posisi kamu sekarang (commit aktif)</td><td>Semua perintah membaca dari sini</td></tr>
+      <tr><td><b>detached HEAD</b></td><td>HEAD menunjuk langsung ke commit, bukan ke branch</td><td>Setelah <code>git switch v1.0.0</code>. Kalau buat commit di sini, commit itu tidak menempel ke branch mana pun — balik dengan <code>git switch main</code></td></tr>
+      <tr><td><b>origin</b></td><td>Nama alias default untuk repo remote (GitHub-mu)</td><td>Hanya nama; <code>git remote -v</code> menunjukkan alamat aslinya</td></tr>
+      <tr><td><b>upstream</b></td><td>Branch remote yang jadi pasangan branch lokal</td><td>Diset oleh <code>git push -u origin main</code>; setelah itu <code>git push</code> dan <code>git pull</code> cukup sekali kata</td></tr>
+      <tr><td><b>origin/main</b></td><td>Catatan <i>lokal</i>-mu tentang posisi <code>main</code> di remote saat terakhir mengontak</td><td>Diarahkan <code>git fetch</code>; bukan kode di GitHub secara langsung</td></tr>
+      <tr><td><b>backport</b></td><td>Menyalin satu perbaikan ke branch/rilis lain</td><td>Bug-nya sama di versi lama → <code>git cherry-pick &lt;id&gt;</code> dari main ke branch rilis</td></tr>
+      <tr><td><b>force-push</b></td><td>Menimpa riwayat remote, bukan menambah di atasnya</td><td>Hanya aman di branch sendiri yang belum dipakai orang; selalu pakai <code>--force-with-lease</code></td></tr>
+      <tr><td><b>fast-forward</b></td><td>Merge yang tidak butuh commit gabungan (riwayat lurus)</td><td>Karena branch kamu memang di depan main</td></tr>
+    </tbody>
+  </table>
 
   <div class="nav-next"><button class="btn big" data-goto="simulator">Lanjut: coba simulator →</button></div>
 </section>

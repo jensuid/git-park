@@ -83,6 +83,14 @@ git-belajar/
     └── app.js      # wiring UI: tab, animasi konsep, terminal, misi, cheatsheet, kuis
 ```
 
+## Kurikulum singkat
+
+1. **Persiapan awal** — `git config --global` (nama, email, default branch).
+2. **Tiga area + remote** — working dir → staging → repo → GitHub.
+3. **Membaca riwayat** — `log -5`, `--graph --all`, `-p`, `show`, `blame`, `log -S`.
+4. **Glosarium** — HEAD, detached HEAD, origin, upstream, origin/main, backport,
+   force-push, fast-forward.
+
 ## Akurasi & batasan simulator
 
 - Simulator memeriksa hal-hal yang di Git asli juga gagal: push non-fast-forward
