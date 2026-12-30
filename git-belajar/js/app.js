@@ -767,6 +767,17 @@
       actionLabel: 'Mulai skenario submodule',
       actionFn: () => runSubmoduleScenario(),
     },
+    {
+      label: 'Keluarkan file rahasia dari Git tanpa menghapusnya (git rm --cached)',
+      hint: 'echo "API_KEY=rahasia" > .env \u2192 git add .env \u2192 git commit -m "salah masuk" \u2192 git rm --cached .env \u2192 git commit -m "lupakan .env"',
+      check: (s, h) => h.some((c) => /^git rm\s+--cached\b/.test(c)) && '.env' in s.workdir && !('.env' in s.index),
+    },
+    {
+      label: 'Sapu file untracked dengan git clean',
+      hint: 'echo "sampah" > coretan.txt \u2192 git clean -n (lihat dulu) \u2192 git clean -fd',
+      check: (s, h) => h.some((c) => /^git clean\s+-[a-zA-Z]*f/.test(c))
+        && Object.keys(s.workdir).every((f) => f in s.index),
+    },
   ];
 
   function renderMissions() {

@@ -35,12 +35,31 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
   Diinisialisasi malas lewat
   `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash'|'bisect'|'stash'|'cherry')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
-  Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
+  Misi Terpandu (18 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: rm idempoten dibetulkan + tes asap semua `?auto=`
+### Sesi ini: 2 misi baru (`git rm --cached`, `git clean`) + assert ketat skenario
+- **`MISSIONS` (`js/app.js`) +2 di ujung daftar** (indeks 16 & 17; `missionsDone` menyimpan
+  indeks, jadi menambah di ujung tidak merusak progres lama):
+  - "Keluarkan file rahasia dari Git tanpa menghapusnya (git rm --cached)":
+    `h.some(c => /^git rm\s+--cached\b/.test(c)) && '.env' in s.workdir && !('.env' in s.index)`.
+  - "Sapu file untracked dengan git clean":
+    `h.some(c => /^git clean\s+-[a-zA-Z]*f/.test(c))` + semua isi workdir sudah dilacak.
+  - Total misi **18**; `#missionCounter` sekarang `0/18`.
+- **`tests/scenarios.test.html`**: tiap kasus kini juga mengassert `jumlah commit` tepat
+  (`#graph .g-node-group`) dan `minimum pill` (`#graph .g-node-group rect`):
+  demo 2/3, conflict 3/2, rebase 4/2, squash 4/2, cherry 4/2, bisect 9/1, stash 1/1,
+  worktree 2/2, submodule 1/1, tag 3/2, reflog 2/1. Tunggu 1800ms per iframe.
+- Verifikasi: probe headless — setelah `git rm --cached .env` misi 17 tercentang
+  (`counter=2/18` bersama `git init`), setelah `git clean -fd` misi 18 tercentang;
+  DOM: 18 `.mission` ter-render, label terakhir = dua misi baru; 414px → `docSW 399`,
+  hint membungkus (71px & 36px), `over=false`.
+- `PORT=8798 bash tests/run.sh` → explain **44/44**, skenario **11/11**, exit 0.
+- README/HANDOFF: "16 misi" → "18 misi".
+
+### Sesi sebelumnya: rm idempoten dibetulkan + tes asap semua `?auto=`
 - **Engine (`cmd_rm`)**: `tracked` sekarang `Object.keys(this.index)` saja (bukan index +
   headTree). Jadi `git rm a.txt` dua kali → yang kedua `fatal: pathspec 'a.txt' tidak cocok
   dengan file apa pun yang dilacak`, sama seperti git asli (dulu sukses-sukses saja).
@@ -428,7 +447,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Uji engine lewat node (shim `global.window = {}`): push non-ff ditolak,
   `--force-with-lease` lolos, `pull --rebase` meluruskan riwayat, `blame`,
   pickaxe, `diff main fitur`, `branch -d` vs `-D`, `log --graph --all`, `config`.
-- Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`),
+- Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`; kini 18 misi),
   tidak ada error JS; cheatsheet 73 baris, semua entri baru muncul, `| head -5` hilang.
 - Sudah dikerjakan: paket 3, 4, 5 (di atas) — semua temuan review sudah ditangani.
   Kandidat berikutnya: lihat daftar di bawah.
@@ -464,4 +483,4 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   worktree/submodule → **ternyata sudah ada** + kini dijaga tes asap (`scenarios.test.html`).
 - Ide berikut: tombol "Putar" lanjut otomatis dari langkah terakhir (sekarang berhenti di
   ujung); kasus yang belum punya teks khusus: `git rm -r <dir>`, `git clean -x` (ikut
-  .gitignore); jumlah commit/node yang diharapkan per skenario belum diassert ketat.
+  .gitignore). (Misi `git rm --cached` / `git clean` + assert ketat skenario → selesai.)

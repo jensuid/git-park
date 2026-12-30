@@ -20,24 +20,24 @@
 -->
 <pre id="result">menunggu…</pre>
 <script>
+// [nilai ?auto=, penanda di terminal, keterangan, jumlah commit, minimum pill]
 const CASES = [
-  // [nilai ?auto=, penanda di terminal, keterangan]
-  ['demo',      'Initialized empty Git repository', 'demo (tombol contoh)'],
-  ['conflict',  'Skenario konflik dimulai',         'konflik merge'],
-  ['rebase',    'Skenario rebase',                  'rebase'],
-  ['squash',    'Skenario squash',                  'rebase -i / squash'],
-  ['cherry',    'Skenario cherry-pick',             'cherry-pick'],
-  ['bisect',    'Skenario bisect',                  'bisect'],
-  ['stash',     'Skenario stash',                   'stash'],
-  ['worktree',  'Skenario worktree',                'worktree'],
-  ['submodule', 'Skenario submodule',               'submodule'],
-  ['tag',       'Skenario rilis',                   'tag + blame'],
-  ['reflog',    'Skenario reflog',                  'reflog'],
+  ['demo',      'Initialized empty Git repository', 'demo (tombol contoh)', 2, 3],
+  ['conflict',  'Skenario konflik dimulai',         'konflik merge',        3, 2],
+  ['rebase',    'Skenario rebase',                  'rebase',               4, 2],
+  ['squash',    'Skenario squash',                  'rebase -i / squash',   4, 2],
+  ['cherry',    'Skenario cherry-pick',             'cherry-pick',          4, 2],
+  ['bisect',    'Skenario bisect',                  'bisect',               9, 1],
+  ['stash',     'Skenario stash',                   'stash',                1, 1],
+  ['worktree',  'Skenario worktree',                'worktree',             2, 2],
+  ['submodule', 'Skenario submodule',               'submodule',            1, 1],
+  ['tag',       'Skenario rilis',                   'tag + blame',          3, 2],
+  ['reflog',    'Skenario reflog',                  'reflog',               2, 1],
 ];
 
 const rows = [];
 
-function one(name, needle, label) {
+function one(name, needle, label, wantCommits, wantPills) {
   return new Promise((resolve) => {
     const f = document.createElement('iframe');
     f.src = `../index.html?tab=simulator&fast=1&auto=${name}`;
@@ -49,13 +49,15 @@ function one(name, needle, label) {
       setTimeout(() => {
         const d = f.contentDocument;
         const term = ((d.getElementById('termOut') || {}).textContent || '').replace(/\s+/g, ' ');
-        const nodes = d.querySelectorAll('#graph svg text').length +
-                      d.querySelectorAll('#graph svg circle').length;
-        const pass = term.includes(needle) && nodes > 0 && errs.length === 0;
+        const commits = d.querySelectorAll('#graph .g-node-group').length;
+        const pills = d.querySelectorAll('#graph .g-node-group rect').length;
+        const pass = term.includes(needle) && commits === wantCommits &&
+                     pills >= wantPills && errs.length === 0;
         rows.push({
           label, pass,
           got: errs.length ? 'error: ' + errs[0]
-            : `penanda=${term.includes(needle)} graf=${nodes} term=${term.length}ch`,
+            : `penanda=${term.includes(needle)} commit=${commits}/${wantCommits}` +
+              ` pill=${pills} (min ${wantPills}) term=${term.length}ch`,
         });
         f.remove();
         resolve();
@@ -66,7 +68,7 @@ function one(name, needle, label) {
 
 (async () => {
   // ?auto=demo butuh jaringan tak ada; jalankan berurutan supaya hemat CPU
-  for (const [name, needle, label] of CASES) await one(name, needle, label);
+  for (const [name, needle, label, commits, pills] of CASES) await one(name, needle, label, commits, pills);
   const pass = rows.filter((r) => r.pass).length;
   const fail = rows.filter((r) => !r.pass);
   const esc = (t) => t.replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]));
