@@ -246,6 +246,20 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
   terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
 
+### Paket 8 — tes regresi penjelasan
+- `tests/explain.test.html`: menjalankan 28 perintah di simulator (iframe `index.html?tab=simulator`)
+  lalu mengecek isi `#explainText` memuat potongan teks yang diharapkan. Tiap kasus =
+  `[perintah, potongan-teks, label]`; hasil ditulis ke `<pre id="result">`.
+- `tests/run.sh`: cari Chrome/Chromium → `python3 -m http.server 8791` sementara →
+  `--headless=new --dump-dom` → cetak PASS/FAIL. Exit 0 semua lulus, 1 ada gagal, 2 Chrome
+  tidak ada / tes tidak selesai. `PORT` bisa di-override.
+- Cakupan: init/shell/add/commit/status, kuis stash (polos, list, apply, drop, -u),
+  kuis log (polos, --oneline, --graph, --all, -p, -n), push (--force-with-lease, --force, -u),
+  bisect (start, run, reset), worktree (add, remove), submodule (add, update), restore.
+- Verifikasi: `tests/run.sh` → 28/28 lulus, exit 0 (sebelum kasus uji sengaja dihapus,
+  1 gagal dan exit 1 — jadi jalur gagalnya juga terbukti jalan).
+- Batasan: tes ini butuh Chrome terpasang dan menjalankan server lokal; belum ada di CI.
+
 ### Paket 7 — stash & log (kuis + engine)
 - **`js/engine.js` `cmd_stash`**: tambah `stash apply` (mengembalikan perubahan, entri stash
   tetap ada) dan `stash drop` (buang entri teratas tanpa mengembalikan). `git help` ikut

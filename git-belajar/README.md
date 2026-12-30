@@ -91,6 +91,16 @@ git-belajar/
 4. **Glosarium** — HEAD, detached HEAD, origin, upstream, origin/main, backport,
    force-push, fast-forward.
 
+## Tes
+
+```bash
+tests/run.sh          # 28 kasus explainFor / explainQuizFor, Chrome headless
+```
+
+`tests/explain.test.html` menjalankan daftar perintah di simulator lalu memastikan panel
+"Apa yang terjadi?" memuat penjelasan yang benar (kuis atau teks). Keluar kode 1 kalau ada
+kasus gagal, kode 2 kalau Chrome tidak ada.
+
 ## Navigasi
 
 - Tab panjang (Konsep, GitHub, Workflow) punya **sub-nav sticky** yang dibuat otomatis dari

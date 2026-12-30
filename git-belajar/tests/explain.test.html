@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>tes explainFor / explainQuizFor</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, monospace; background: #0f1524; color: #d6e0ee; margin: 0; }
+  #f { width: 1200px; height: 800px; border: 0; position: absolute; left: -9999px; }
+  pre { padding: 16px; white-space: pre-wrap; }
+  .ok { color: #34d399; }
+  .bad { color: #f87171; }
+</style>
+</head>
+<body>
+<!--
+  Tes regresi untuk teks penjelasan simulator.
+  Jalankan lewat  tests/run.sh  (butuh server http + Chrome headless).
+  Tiap kasus: perintah dijalankan di terminal simulator lalu isi panel
+  "Apa yang terjadi?" (kuis atau teks) dicek harus memuat string tertentu.
+-->
+<iframe id="f" src="../index.html?tab=simulator"></iframe>
+<pre id="result">menunggu…</pre>
+<script>
+/* perintah disiapkan dulu supaya kasus stash / log / bisect punya bahan */
+const CASES = [
+  // [perintah, harus-memuat, keterangan]
+  ['git init',                              'Mulai dari nol',                                'init'],
+  ['echo satu > a.txt',                     'working directory',                             'shell: echo'],
+  ['git add .',                             'staging area',                                  'add'],
+  ['git commit -m "awal"',                  'Snapshot resmi',                                'commit'],
+  ['git status',                            'kamera pengawas',                               'status'],
+  ['git stash',                             'Setelah git stash, perubahanmu ada di mana?',   'kuis stash polos'],
+  ['git stash list',                        'stash list',                                    'kuis stash list'],
+  ['git stash apply',                       'stash apply dengan stash pop',                  'kuis stash apply'],
+  ['git stash drop',                        'stash drop',                                    'kuis stash drop'],
+  ['git stash -u',                          'stash -u',                                      'kuis stash -u'],
+  ['git log',                               'Urutan yang dipakai git log',                   'kuis log polos'],
+  ['git log --oneline',                     'satu baris berisi',                             'kuis log --oneline'],
+  ['git log --graph',                       'Garis tambahan',                                'kuis log --graph'],
+  ['git log --all',                         'semua branch',                                  'kuis log --all'],
+  ['git log -p',                            'diff',                                          'kuis log -p'],
+  ['git log -n 1',                          'batasi',                                        'kuis log -n'],
+  ['git push --force-with-lease',           'belum diubah orang lain',                       'push force-with-lease'],
+  ['git push --force',                      'Push paksa',                                    'push --force'],
+  ['git push -u origin main',               'diikat ke branch remote',                       'push -u'],
+  ['git bisect start',                      'Pencarian dimulai',                             'bisect start'],
+  ['git bisect run npm test',               'kode keluarnya',                                'bisect run'],
+  ['git bisect reset',                      'dikembalikan ke branch semula',                 'bisect reset'],
+  ['git worktree add ../hotfix hotfix',      'Folder kedua',                                  'worktree add'],
+  ['git worktree remove ../hotfix',          'Worktree dilepas',                              'worktree remove'],
+  ['git submodule update --init',           'dipin repo ini',                                'submodule update'],
+  ['git submodule add https://x/y.git libs', 'dipin ke satu commit',                         'submodule add'],
+  ['git restore --staged a.txt',            'kebalikan',                                     'restore --staged'],
+  ['git restore a.txt',                     'diganti versi dari commit terakhir',            'restore'],
+];
+
+function run() {
+  const f = document.getElementById('f');
+  const d = f.contentDocument, w = f.contentWindow;
+  const inp = d.getElementById('termIn');
+  const box = d.getElementById('explainText');
+  const rows = [];
+  let i = 0;
+
+  return new Promise((resolve) => {
+    const step = () => {
+      if (i >= CASES.length) return resolve(rows);
+      const [cmd, needle, label] = CASES[i++];
+      inp.value = cmd;
+      inp.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const got = (box.textContent || '').replace(/\s+/g, ' ');
+      rows.push({ label, cmd, needle, pass: got.includes(needle), got: got.slice(0, 110) });
+      setTimeout(step, 30);
+    };
+    step();
+  });
+}
+
+setTimeout(() => {
+  run().then((rows) => {
+    const pass = rows.filter((r) => r.pass).length;
+    const fail = rows.filter((r) => !r.pass);
+    const lines = rows.map((r) => (r.pass ? 'PASS  ' : 'FAIL  ') + r.label +
+      (r.pass ? '' : `\n        cmd: ${r.cmd}\n        cari: "${r.needle}"\n        dapat: "${r.got}"`));
+    const out = document.getElementById('result');
+    out.innerHTML = lines.map((l) => `<span class="${l.startsWith('PASS') ? 'ok' : 'bad'}">${l.replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))}</span>`).join('\n')
+      + `\n\n=== HASIL: ${pass}/${rows.length} lulus, ${fail.length} gagal ===`;
+    document.title = fail.length ? `FAIL ${fail.length}` : 'PASS';
+  });
+}, 2600);
+</script>
+</body>
+</html>
