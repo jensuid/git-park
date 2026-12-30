@@ -1126,6 +1126,36 @@
     print('Kamu juga bisa KLIK baris di panel "Reflog" di sebelah kanan \u2014 perintahnya langsung disiapkan.', 'dim');
   }
 
+  // Skenario rm / clean: tiga file, tiga nasib
+  async function runRmCleanScenario() {
+    setBackLink('rmclean');
+    sim.reset();
+    window.GitGraph.reset(graphEl);
+    termOut.innerHTML = '';
+    print('\u2014 Skenario rm/clean: satu file dilacak, satu untracked, satu diabaikan .gitignore. \u2014', 'warn');
+    await runScript([
+      'git init',
+      'echo "*.log" > .gitignore',
+      'echo ".env" >> .gitignore',
+      'echo "kode utama" > app.js',
+      'git add .',
+      'git commit -m "base: app.js + .gitignore"',
+      'echo "API_KEY=rahasia" > .env',
+      'echo "coretan" > coretan.txt',
+      'echo "log" > debug.log',
+      'git status --ignored',
+    ], 290);
+    print('', '');
+    print('Lihat: .env, coretan.txt, debug.log TIDAK muncul di status biasa \u2014 semuanya untracked/diabaikan.', 'dim');
+    print('Coba perintah berikut satu per satu:', 'warn');
+    print('  git rm app.js             \u2192 hapus file yang dilacak (masuk staging sebagai deleted)', 'title');
+    print('  git rm --cached .env      \u2192 lepas dari Git, filenya tetap di folder', 'title');
+    print('  git check-ignore -v .env  \u2192 lihat baris .gitignore yang mengabaikannya', 'title');
+    print('  git clean -n              \u2192 lihat dulu apa yang akan dihapus', 'title');
+    print('  git clean -fd             \u2192 sapu untracked (yang diabaikan tetap aman)', 'title');
+    print('  git clean -fdX            \u2192 sapu HANYA yang diabaikan .gitignore', 'title');
+  }
+
   // Skenario rilis (tag) + blame
   async function runTagScenario() {
     setBackLink(null);
@@ -1565,6 +1595,38 @@
     });
   }
 
+  /* ekspor progres: unduh berkas JSON berisi apa yang tersimpan di localStorage */
+  const progressExport = $('#progressExport');
+  if (progressExport) {
+    progressExport.addEventListener('click', () => {
+      const payload = {
+        app: 'belajar-git',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        progress,
+      };
+      let blob;
+      try {
+        blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      } catch (e) {
+        progressExport.textContent = '✗ browser tidak mendukung unduhan';
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'git-belajar-progres.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const doneMisi = progress.missionsDone ? progress.missionsDone.length : 0;
+      progressExport.textContent = `✓ terunduh · ${progress.quizRight}/${progress.quizTotal} benar · ${doneMisi} misi`;
+      setTimeout(() => { progressExport.textContent = '⬇ ekspor progres (JSON)'; }, 2600);
+      print(`Progres diekspor: ${progress.quizRight}/${progress.quizTotal} jawaban mini-kuis benar, ${doneMisi} misi pernah selesai.`, 'dim');
+    });
+  }
+
   /* dev helper: index.html?tab=simulator&auto=demo&fast=1 */
   /* ---------------------------------------------------------
      WORKFLOW TAB: toggle solo/tim + pemeriksa penamaan
@@ -1632,6 +1694,7 @@
     rebase: { tab: 'konsep', anchor: 'flowDuel', label: 'animasi merge vs rebase' },
     conflict: { tab: 'workflow', anchor: 'flowConflict', label: 'animasi konflik merge', wf: 'team' },
     squash: { tab: 'github', anchor: 'flowSquash', label: 'animasi rebase -i / squash' },
+    rmclean: { tab: 'konsep', anchor: 'flowRm', label: 'animasi git rm / git clean' },
   };
 
   function setBackLink(id) {
@@ -1650,7 +1713,7 @@
       if (window.flowEnsure) {
         const w = info.anchor === 'flowDuel' ? 'duel' : info.anchor === 'flowStash' ? 'stash'
           : info.anchor === 'flowCherry' ? 'cherry' : info.anchor === 'flowBisect' ? 'bisect'
-          : info.anchor === 'flowConflict' ? 'conflict' : 'squash';
+          : info.anchor === 'flowConflict' ? 'conflict' : info.anchor === 'flowRm' ? 'rmclean' : 'squash';
         setTimeout(() => window.flowEnsure(w), 0);
       }
       setTimeout(() => {
@@ -1677,6 +1740,7 @@
     { id: 'reflog', icon: '🧯', t: 'git reflog', d: 'menyelamatkan commit yang “hilang”', run: () => runReflogScenario() },
     { id: 'tag', icon: '🏷️', t: 'git tag', d: 'menandai rilis v1.0', run: () => runTagScenario() },
     { id: 'submodule', icon: '📦', t: 'git submodule', d: 'repo di dalam repo', run: () => runSubmoduleScenario() },
+    { id: 'rmclean', icon: '🧹', t: 'git rm / git clean', d: 'buang file: dilacak, untracked, diabaikan', run: () => runRmCleanScenario() },
   ];
 
   const simMapEl = $('#simMap');
@@ -1756,6 +1820,7 @@
   if (URLP.get('auto') === 'submodule') setTimeout(() => runSubmoduleScenario(), 60);
   if (URLP.get('auto') === 'tag') setTimeout(() => runTagScenario(), 60);
   if (URLP.get('auto') === 'reflog') setTimeout(() => runReflogScenario(), 60);
+  if (URLP.get('auto') === 'rmclean') setTimeout(() => runRmCleanScenario(), 60);
   if (URLP.get('auto') === 'rebase') setTimeout(async () => { await runRebaseScenario(); exec('git rebase main'); }, 60);
   if (URLP.get('auto') === 'squash') setTimeout(async () => {
     await runSquashScenario();

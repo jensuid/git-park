@@ -40,7 +40,26 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: animasi `git rm` / `git clean` + `check-ignore -v` + `clean -X`
+### Sesi ini: skenario + kartu peta cepat `rm/clean`, dan ekspor progres JSON
+- **Skenario baru `runRmCleanScenario()`** (`js/app.js`): `git init` → `.gitignore` (`*.log`,
+  `.env`) → commit `app.js` + `.gitignore` → lalu `echo .env`, `coretan.txt`, `debug.log` →
+  `git status --ignored`; ditutup daftar perintah yang bisa dicoba (`rm`, `rm --cached`,
+  `check-ignore -v`, `clean -n/-fd/-fdX`). Terdaftar di **SIM_MAP** ("🧹 git rm / git clean",
+  kartu peta cepat di tab Konsep), `?auto=rmclean`, dan **BACK_LINKS.rmclean** →
+  animasi `#flowRm` (ensureFlow `rmclean`).
+- Diverifikasi: probe `?auto=rmclean` → 1 commit, 1 pill (main), tombol balik ke animasi muncul.
+- **Tes**: `scenarios.test.html` +1 kasus (`rmclean`, 1 commit, min 1 pill) → **12/12**;
+  explain tetap 64/64.
+- **Ekspor progres**: tombol `#progressExport` di tab Kuis (sebelah "hapus progres") →
+  unduh `git-belajar-progres.json` berisi `{app:'belajar-git', version:1, exportedAt, progress}`.
+  Label tombol berubah jadi `✓ terunduh · N/M benar · K misi` selama ~2,6 detik dan satu baris
+  info ikut ditulis di terminal.
+  Verifikasi probe: `URL.createObjectURL` ditimpa → blob `application/json` 233 byte dengan
+  isi `{app, version, exportedAt, progress:{tab, quizPicks, quizTotal, quizRight, quizByTopic, missionsDone}}`;
+  `a.download = git-belajar-progres.json` terpicu.
+- README: jumlah skenario 11 → 12 + catatan tombol ekspor.
+
+### Sesi sebelumnya: animasi `git rm` / `git clean` + `check-ignore -v` + `clean -X`
 - **Engine**: `ignoreMatch(path)` mengembalikan `{ line, raw, neg }` (pola pemenang) dan
   `ignorePatternsRaw()` memberi nomor baris; `isIgnored()` sekarang cuma `match && !neg`.
   `cmd_check_ignore` menerima `-v/--verbose` → baris `.gitignore:3:*.log\tfile`;
@@ -561,5 +580,6 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `clean -x`, Putar mengulang).
 - Simulasi `.gitignore` → **selesai** (lihat sesi ini).
 - Animasi `git rm`/`git clean`, `check-ignore -v`, `clean -X` → **selesai** (sesi ini).
-- Screenshot visual animasi `rm/clean` → **selesai** (lihat trik Chrome CLI di atas).
-- Ide berikut: kartu "peta cepat" untuk rm/clean di tab Konsep; ekspor progres (JSON).
+- Kartu peta cepat rm/clean + skenario `?auto=rmclean` + ekspor progres JSON → **selesai**.
+- Ide berikut: **impor** JSON progres (kebalikan ekspor, biar bisa pindah perangkat);
+  menyimpan berkas ekspor ke Agent Drive lewat `agent_drive_save`; memilih tema terang/gelap.

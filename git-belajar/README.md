@@ -102,7 +102,7 @@ jawaban kuis tab 6, skor mini-kuis "Apa yang terjadi?", dan daftar misi yang per
 ## Tes
 
 ```bash
-tests/run.sh          # 64 kasus explainFor + 11 skenario ?auto=, Chrome headless
+tests/run.sh          # 64 kasus explainFor + 12 skenario ?auto=, Chrome headless
 ```
 
 Dua halaman tes dijalankan berurutan:
@@ -113,6 +113,9 @@ Dua halaman tes dijalankan berurutan:
   memastikan terminal terisi, graf punya node, dan tidak ada error JS.
 
 Keluar kode 1 kalau ada kasus gagal, kode 2 kalau Chrome tidak ada.
+
+Tab **Kuis** punya tombol **⬇ ekspor progres (JSON)** — mengunduh `git-belajar-progres.json`
+berisi tab terakhir, jawaban kuis, skor mini-kuis per topik, dan misi yang pernah selesai.
 
 ## Navigasi
 
