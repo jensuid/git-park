@@ -77,6 +77,7 @@
       setTimeout(() => window.flowEnsure('bisect'), 0);
       setTimeout(() => window.flowEnsure('stash'), 0);
       setTimeout(() => window.flowEnsure('cherry'), 0);
+      setTimeout(() => window.flowEnsure('rmclean'), 0);
     }
     if (progress.tab !== name) { progress.tab = name; saveProgress(); }
   }
@@ -423,6 +424,7 @@
     if (sub === 'bisect') return null; // penjelasan bertahap (start / good / run / reset) lebih informatif
     if (sub === 'worktree' || sub === 'submodule' || sub === 'restore') return null;
     if (sub === 'check-ignore') return null;
+    if (sub === 'clean' && /(^|\s)-[a-zA-Z]*[xX]\b/.test(c)) return null;
     if (sub === 'add' && (/ignored by \.gitignore/i.test(out) || /(^|\s)-f\b|--force/.test(c))) return null;
     if (sub === 'stash') {
       if (/\bpop\b/.test(c)) return mk('git stash pop melakukan apa?', 'Mengembalikan perubahan yang disimpan tadi ke folder kerja', 'Menghapus perubahan yang disimpan tadi');
@@ -560,6 +562,7 @@
     if (sub === 'clean') {
       if (/requireForce/i.test(out)) return 'Git <b>menolak</b> jalan: tanpa <code>-f</code> perintah ini dianggap berbahaya, dan memang benar — file untracked tidak ada di riwayat, jadi sekali dihapus tidak ada reflog yang bisa mengembalikannya. Lihat dulu daftarnya dengan <code>git clean -n</code>, baru jalankan <code>git clean -fd</code> kalau sudah yakin.';
       if (/Tidak ada file untracked/i.test(out)) return 'Tidak ada file untracked di folder kerja — semuanya sudah dilacak Git, jadi <code>git clean</code> tidak ada yang perlu disapu.';
+      if (/(^|\s)-[a-zA-Z]*X\b/.test(c)) return 'Perhatikan huruf besarnya: <code>-X</code> justru <b>kebalikan</b> \u2014 hanya file yang diabaikan <code>.gitignore</code> yang disapu, file untracked biasa dibiarkan. Berguna untuk membuang artefak build/log yang menumpuk.';
       if (/(^|\s)-[a-zA-Z]*x\b/.test(c)) return 'Dengan <code>-x</code> Git menyapu juga file yang <b>diabaikan</b> <code>.gitignore</code> — file yang memang tidak pernah masuk Git. Hati-hati: file lokal berharga (mis. <code>.env</code>) biasanya bersembunyi di situ. Biasakan <code>git clean -ndx</code> dulu untuk melihat daftarnya sebelum menghapus.';
       if (/(^|\s)(-n|--dry-run)\b/.test(c)) return 'Mode percobaan: tidak ada yang dihapus, hanya file untracked yang <i>akan</i> dihapus yang ditampilkan. Biasakan lihat dulu sebelum pakai <code>-fd</code>.';
       return 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
@@ -595,9 +598,14 @@
     if (sub === 'restore') return /--staged/.test(c)
       ? 'File dikeluarkan dari staging (kebalikan <code>git add</code>). Perubahan di folder kerjamu tidak ikut hilang.'
       : 'Perubahan file dibuang dan diganti versi dari commit terakhir. Kalau perubahannya belum pernah di-commit, ini tidak bisa dikembalikan.';
-    if (sub === 'check-ignore') return /tidak ada yang cocok/i.test(out)
-      ? 'File itu <b>tidak</b> diabaikan \u2014 <code>git add</code> akan memasukkannya ke staging.'
-      : 'File itu cocok dengan salah satu pola di <code>.gitignore</code>, jadi Git melewatinya saat <code>git add .</code>. Cocokkan baris polanya kalau kamu heran kenapa file itu tidak muncul di daftar status.';
+    if (sub === 'check-ignore') {
+      if (/-v|--verbose/.test(c)) return /tidak ada yang cocok/i.test(out)
+        ? 'Tidak ada pola <code>.gitignore</code> yang cocok \u2014 file itu <b>tidak</b> diabaikan, jadi <code>git add</code> akan memasukkannya.'
+        : 'Dengan <code>-v</code> Git menyebut <b>baris mana</b> yang menggugurkan file itu: <code>&lt;file&gt;:&lt;baris&gt;:&lt;pola&gt;</code>. Awalan <code>!</code> pada pola berarti pengecualian (file justru lolos). Ini cara tercepat menjawab "kenapa file ini tidak muncul di <code>git status</code>?".';
+      return /tidak ada yang cocok/i.test(out)
+        ? 'File itu <b>tidak</b> diabaikan \u2014 <code>git add</code> akan memasukkannya ke staging.'
+        : 'File itu cocok dengan salah satu pola di <code>.gitignore</code>, jadi Git melewatinya saat <code>git add .</code>. Cocokkan baris polanya kalau kamu heran kenapa file itu tidak muncul di daftar status.';
+    }
     if (sub === 'help') return 'Daftar perintah yang didukung simulator ini.';
     return '';
   }
@@ -1361,7 +1369,8 @@
       ['git clean -fd', 'Sapu bersih file untracked (tidak bisa dibatalkan)'],
       ['git clean -fdx', 'Ikut menyapu file yang diabaikan .gitignore — hati-hati .env!'],
       ['git status --ignored', 'Lihat file mana yang diabaikan .gitignore'],
-      ['git check-ignore <file>', 'Cek apakah sebuah file cocok dengan pola .gitignore'],
+      ['git check-ignore -v <file>', 'Sebutkan baris .gitignore yang membuat file itu diabaikan'],
+      ['git clean -fdX', 'Sapu HANYA file yang diabaikan .gitignore (kebalikan -x)'],
       ['git add -f <file>', 'Paksa memasukkan file yang diabaikan (hindari kalau berisi rahasia)'],
     ]],
     ['Remote & GitHub', [
@@ -1572,7 +1581,7 @@
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false, bisect: false, stash: false, cherry: false };
+  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false, bisect: false, stash: false, cherry: false, rmclean: false };
   function ensureFlow(which) {
     if (which === 'conflict' && !flowDone.conflict && window.renderFlowConflict && $('#flowConflict')) {
       flowDone.conflict = true;
@@ -1593,6 +1602,10 @@
     if (which === 'cherry' && !flowDone.cherry && window.renderFlowCherry && $('#flowCherry')) {
       flowDone.cherry = true;
       window.renderFlowCherry($('#flowCherry'));
+    }
+    if (which === 'rmclean' && !flowDone.rmclean && window.renderFlowRmClean && $('#flowRm')) {
+      flowDone.rmclean = true;
+      window.renderFlowRmClean($('#flowRm'));
     }
     if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
       flowDone.duel = true;

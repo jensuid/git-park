@@ -40,7 +40,29 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: simulasi `.gitignore` sungguhan
+### Sesi ini: animasi `git rm` / `git clean` + `check-ignore -v` + `clean -X`
+- **Engine**: `ignoreMatch(path)` mengembalikan `{ line, raw, neg }` (pola pemenang) dan
+  `ignorePatternsRaw()` memberi nomor baris; `isIgnored()` sekarang cuma `match && !neg`.
+  `cmd_check_ignore` menerima `-v/--verbose` → baris `.gitignore:3:*.log\tfile`;
+  `cmd_clean` membedakan `-x` (ikut diabaikan) dan `-X` (HANYA yang diabaikan), termasuk
+  gabungan flag (`-fdXn`); pesan percobaan tidak lagi menyebut `-fd` secara khusus.
+- **`js/app.js`**: teks `explainFor` untuk `check-ignore -v` dan `clean -X`; `explainQuizFor`
+  → `null` untuk keduanya; cheatsheet +2 baris (`check-ignore -v`, `clean -fdX`).
+- **Animasi baru `renderFlowRmClean`** (`js/flow.js`, board `.rc-board`): 6 langkah —
+  tiga file (`app.js` dilacak, `coretan.txt` untracked, `.env` diabaikan) → `git rm app.js`
+  (muncul `deleted:` di staging) → `git rm --cached .env` (file tetap, tag jadi untracked) →
+  `git clean -n` (sorot kuning) → `git clean -fd` (coretan hilang, .env aman) →
+  `git clean -fdX` (.env ikut hilang, "folder kerja bersih"). `host`: `<div id="flowRm">`
+  di tab Konsep setelah animasi cherry-pick; `flowEnsure('rmclean')` + `flowDone.rmclean`;
+  param dev `?rmflow=<1..6>`; CSS `.rc-*` (grid 2 kolom, 1 kolom di <=720px).
+- **Tes**: `explain.test.html` +3 → **64/64**; skenario 11/11.
+- Verifikasi probe: state per langkah benar (`app.gone`, `staging.del`, `env.loose`,
+  `preview`, `coretan.gone`, `env.gone`, `empty.on`); 414px → `docSW 399`, board 337px
+  1 kolom, tidak ada overflow.
+- Catatan: screenshot visual animasi ini belum berhasil diambil (capture_screenshot
+  memotret sebelum skrip scroll jalan) — yang dicek hanya lewat probe DOM.
+
+### Sesi sebelumnya: simulasi `.gitignore` sungguhan
 - **Engine (`js/engine.js`)**:
   - `ignorePatterns()` membaca `.gitignore` dari workdir (atau index), buang komentar/kosong.
   - `globRe(glob)` → regex: `**` = lintas folder, `*` = dalam satu segmen, `?` = satu huruf.
@@ -530,6 +552,6 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Semua kandidat di daftar lama sudah selesai (misi rm/clean, assert skenario, `rm -r`,
   `clean -x`, Putar mengulang).
 - Simulasi `.gitignore` → **selesai** (lihat sesi ini).
-- Ide berikut yang belum dikerjakan: animasi untuk `git rm` / `git clean`;
-  `git check-ignore -v` (tampilkan baris pola yang cocok); pola `.gitignore` negasi
-  tingkat lanjut (`!folder/`), `git clean -X` (hanya yang diabaikan); ekspor progres (JSON).
+- Animasi `git rm`/`git clean`, `check-ignore -v`, `clean -X` → **selesai** (sesi ini).
+- Ide berikut: screenshot visual animasi `rm/clean` (belum terverifikasi mata);
+  kartu "peta cepat" untuk rm/clean di tab Konsep; ekspor progres (JSON).

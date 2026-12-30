@@ -354,8 +354,8 @@
       p('  git submodule add <url> <path> | submodule status | submodule update --init', 'dim');
       p('  git tag v1.0.0 | tag -a v1.0.0 -m "rilis" | tag -d v1.0.0 | push --tags', 'dim');
       p('  git blame <file>', 'dim');
-      p('  git rm <file> | rm --cached <file> | rm -r <folder> | clean -fd | clean -n | clean -fdx', 'dim');
-      p('  .gitignore: git status --ignored | check-ignore <file> | add -f <file> (paksa)', 'dim');
+      p('  git rm <file> | rm --cached <file> | rm -r <folder> | clean -fd | clean -n | clean -fdx | clean -fdX', 'dim');
+      p('  .gitignore: git status --ignored | check-ignore [-v] <file> | add -f <file> (paksa)', 'dim');
       p('  shell: ls, cat f, echo "isi" > f, touch f, rm f, clear', 'dim');
     }
 
@@ -376,35 +376,52 @@
       return new RegExp('^' + esc + '$');
     }
 
-    /* Apakah path cocok dengan salah satu pola .gitignore? (aturan: baris terakhir menang,
-       "!" membatalkan, akhiran "/" berarti folder, "/" di tengah berarti relatif ke root) */
-    isIgnored(path) {
-      if (path === '.gitignore') return false;
-      const pats = this.ignorePatterns();
-      if (!pats.length) return false;
+    /* Pola .gitignore mana yang menang untuk path ini?
+       Aturan: baris terakhir menang, "!" membatalkan, akhiran "/" berarti folder,
+       "/" di depan berarti relatif ke root, tanpa "/" berarti cocok di kedalaman mana pun.
+       Mengembalikan { line, raw, neg } atau null. */
+    ignoreMatch(path) {
+      if (path === '.gitignore') return null;
+      const src = this.ignorePatternsRaw();
+      if (!src.length) return null;
       const parts = path.split('/');
-      let ignored = false;
-      for (const raw of pats) {
+      let win = null;
+      src.forEach(({ raw, line }) => {
         let pat = raw;
         let neg = false;
         if (pat[0] === '!') { neg = true; pat = pat.slice(1); }
         const dirOnly = /\/$/.test(pat);
         if (dirOnly) pat = pat.replace(/\/+$/, '');
         const rooted = pat.startsWith('/');
-        const g = pat.replace(/^\//, '');
-        const re = this.globRe(g);
+        const re = this.globRe(pat.replace(/^\//, ''));
         let hit = false;
         if (dirOnly) {
-          // folder itu sendiri atau salah satu folder induknya
           for (let i = 1; i < parts.length && !hit; i++) {
             const parentPath = parts.slice(0, i).join('/');
             hit = rooted ? re.test(parentPath) : re.test(parts[i - 1]);
           }
         } else if (rooted) hit = re.test(path);
         else hit = parts.some((seg) => re.test(seg));
-        if (hit) ignored = !neg;
-      }
-      return ignored;
+        if (hit) win = { line, raw, neg };
+      });
+      return win;
+    }
+
+    /* daftar pola beserta nomor barisnya (untuk check-ignore -v) */
+    ignorePatternsRaw() {
+      const rawTxt = ('.gitignore' in this.workdir) ? this.workdir['.gitignore']
+        : ('.gitignore' in this.index ? this.index['.gitignore'] : '');
+      const out = [];
+      String(rawTxt).split('\n').forEach((l, i) => {
+        const t = l.trim();
+        if (t && !t.startsWith('#')) out.push({ raw: t, line: i + 1 });
+      });
+      return out;
+    }
+
+    isIgnored(path) {
+      const m = this.ignoreMatch(path);
+      return !!(m && !m.neg);
     }
 
     cmd_status(args, p) {
@@ -549,17 +566,23 @@
 
     /* ---------- git check-ignore ---------- */
     cmd_check_ignore(args, p) {
+      const verbose = args.includes('-v') || args.includes('--verbose');
       const targets = args.filter((a) => !a.startsWith('-'));
-      if (!targets.length) { p('pemakaian: git check-ignore <file>', 'err'); return; }
+      if (!targets.length) { p('pemakaian: git check-ignore [-v] <file>', 'err'); return; }
       const pats = this.ignorePatterns();
       if (!pats.length) { p('(tidak ada .gitignore di repo ini)', 'dim'); return; }
       let hit = 0;
       for (const f of targets) {
-        if (this.isIgnored(f)) {
+        const m = this.ignoreMatch(f);
+        if (m) {
           hit++;
-          p(f, 'err');
-          p('  (dicocokkan oleh salah satu pola di .gitignore)', 'dim');
+          if (verbose) p(`.gitignore:${m.line}:${m.raw}\t${f}`, 'err');
+          else p(f, m.neg ? 'dim' : 'err');
         }
+      }
+      if (verbose && hit) {
+        p('  format: <file>:<baris>:<pola> → file yang cocok dengan pola itu', 'dim');
+        p('  awalan "!" pada pola = pengecualian (file justru TIDAK diabaikan)', 'dim');
       }
       if (!hit) p('(tidak ada yang cocok — file itu TIDAK diabaikan)', 'dim');
     }
@@ -568,18 +591,21 @@
     cmd_clean(args, p) {
       const dry = args.includes('--dry-run') || args.some((a) => /^-[a-zA-Z]*n/.test(a));
       const force = args.includes('--force') || args.some((a) => /^-[a-zA-Z]*f/.test(a));
-      const includeIgnored = args.some((a) => /^-[a-zA-Z]*x/.test(a));
-      // untracked = ada di folder kerja tapi tidak dikenal index (yang diabaikan .gitignore
-      // baru ikut kalau -x disebut)
+      const upperX = args.some((a) => /^-[a-zA-Z]*X/.test(a));   // -X: HANYA yang diabaikan
+      const includeIgnored = upperX || args.some((a) => /^-[a-zA-Z]*x/.test(a));
+      // untracked = ada di folder kerja tapi tidak dikenal index.
+      //   (tidak ada -x/-X) → hanya file yang tidak diabaikan
+      //   -x                → ikut file yang diabaikan
+      //   -X                → hanya file yang diabaikan
       const untracked = Object.keys(this.workdir)
-        .filter((f) => !(f in this.index) && (includeIgnored || !this.isIgnored(f)));
+        .filter((f) => !(f in this.index) && (upperX ? this.isIgnored(f) : (includeIgnored || !this.isIgnored(f))));
       if (!untracked.length) {
         p('Tidak ada file untracked — tidak ada yang perlu dibersihkan.', 'dim');
         const hiddenIgnored = Object.keys(this.workdir)
           .filter((f) => !(f in this.index) && this.isIgnored(f));
         if (hiddenIgnored.length && !includeIgnored) {
           p(`Ada ${hiddenIgnored.length} file yang diabaikan .gitignore (${hiddenIgnored.join(', ')}) — ` +
-            'tidak ikut disapu kecuali kamu pakai git clean -fdx.', 'dim');
+            'tidak ikut disapu kecuali kamu pakai git clean -fdx (atau -fdX untuk yang diabaikan saja).', 'dim');
         }
         return;
       }
@@ -592,7 +618,7 @@
         p((dry ? 'Would remove ' : 'Removing ') + f, 'dim');
         if (!dry) delete this.workdir[f];
       }
-      if (dry) p(`(percobaan) ${untracked.length} file akan dihapus — jalankan git clean -fd untuk benar-benar menghapus.`, 'dim');
+      if (dry) p(`(percobaan) ${untracked.length} file akan dihapus — jalankan perintah yang sama tanpa -n untuk benar-benar menghapus.`, 'dim');
       else {
         p(`✓ ${untracked.length} file untracked dihapus.`, 'ok');
         p('File yang sudah di-commit TIDAK tersentuh — git clean hanya menyapu yang belum pernah masuk Git.', 'dim');

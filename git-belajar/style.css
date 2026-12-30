@@ -829,6 +829,32 @@ ul.clean li { margin: .4em 0; }
 .bs-probe.on { opacity: 1; }
 
 /* ---------- animasi git stash ---------- */
+/* ---- animasi git rm / git clean ---- */
+.rc-board { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; margin-top: 4px; }
+.rc-side { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.02); min-width: 0; }
+.rc-head { font-size: 12.5px; font-weight: 700; color: #9fb1c6; margin-bottom: 8px; }
+.rc-files { font-family: var(--mono); font-size: 12px; }
+.rc-file { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; max-height: 30px;
+  transition: opacity .35s ease, max-height .35s ease, transform .35s ease, padding .3s ease; }
+.rc-file .rc-name { color: #cfe2ff; }
+.rc-file .rc-tag { font-size: 10.5px; padding: 1px 7px; border-radius: 6px; }
+.rc-tag.tracked { background: rgba(52,211,153,.16); color: #6ee7b7; }
+.rc-tag.untracked { background: rgba(248,113,113,.16); color: #fca5a5; }
+.rc-tag.ignored { background: rgba(148,163,184,.14); color: #94a3b8; }
+.rc-file.gone { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; transform: translateX(-8px); }
+.rc-file.preview { background: rgba(251,191,36,.12); box-shadow: inset 0 0 0 1px rgba(251,191,36,.55); }
+.rc-file.loose .rc-name { font-style: italic; }
+.rc-file.rc-del { border: 1px dashed rgba(248,113,113,.5); background: rgba(248,113,113,.06);
+  opacity: 0; max-height: 0; overflow: hidden; }
+.rc-file.rc-del.on { opacity: 1; max-height: 30px; }
+.rc-file.rc-del .rc-name { color: #fca5a5; }
+.rc-hint { font-size: 11.5px; color: #8b9ab3; margin-top: 6px; opacity: 0; transition: opacity .3s ease; }
+.rc-hint.on { opacity: 1; }
+.rc-empty { font-size: 11.5px; color: #6ee7b7; opacity: 0; max-height: 0; overflow: hidden;
+  transition: opacity .3s ease, max-height .3s ease; }
+.rc-empty.on { opacity: 1; max-height: 30px; }
+@media (max-width: 720px) { .rc-board { grid-template-columns: 1fr; } }
+
 .st-board { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; margin-top: 4px; }
 .st-side { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.02); min-width: 0; }
 .st-head { font-size: 12.5px; font-weight: 700; color: #9fb1c6; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }

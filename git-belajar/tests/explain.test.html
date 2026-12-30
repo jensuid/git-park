@@ -88,6 +88,9 @@ const CASES = [
   ['git commit -m "tambah catatan"',        'Snapshot resmi',                                'commit catatan'],
   ['echo 3 > y.log',                        'working directory',                             'buat y.log (ignored)'],
   ['git clean -fdx',                        'menyapu juga file',                             'clean -fdx ikut ignored'],
+  ['echo 4 > z.log',                        'working directory',                             'buat z.log (ignored)'],
+  ['git check-ignore -v z.log',             'baris mana',                                    'check-ignore -v'],
+  ['git clean -fdX',                        'kebalikan',                                     'clean -X hanya ignored'],
 ];
 
 function run() {

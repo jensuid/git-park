@@ -1390,4 +1390,105 @@
     mountPlayer(controls, { count: CHERRY.length, interval: 3600, onShow: draw, param: 'cherry' });
   }
   window.renderFlowCherry = renderFlowCherry;
+
+  /* =====================================================================
+     9. FLOWRM — git rm vs git clean: membuang file dengan benar
+     ===================================================================== */
+  const RMFLOW = [
+    {
+      t: 'Tiga file, tiga nasib yang beda',
+      cmd: 'git status',
+      why: '<code>app.js</code> sudah dilacak Git, <code>coretan.txt</code> belum pernah masuk Git (untracked), dan <code>.env</code> ada di <code>.gitignore</code> sehingga Git pura-pura tidak melihatnya. Tiga perintah berbeda untuk tiga keadaan ini.',
+    },
+    {
+      t: 'git rm — hapus file yang dilacak',
+      cmd: 'git rm app.js   ·   git commit -m "hapus app.js"',
+      why: 'File hilang dari folder kerja <b>dan</b> penghapusannya masuk staging (muncul sebagai <code>deleted: app.js</code>). Riwayat lama tetap menyimpan isinya — bisa dilihat lewat <code>git show &lt;commit-lama&gt;</code>.',
+    },
+    {
+      t: 'git rm --cached — lepas dari Git, file tetap ada',
+      cmd: 'git rm --cached .env',
+      why: 'Kebalikan yang sering dibutuhkan: file <b>tidak</b> dihapus dari folder, hanya berhenti dilacak. Ini obat untuk ".env tidak sengaja ter-commit" — setelah ini tambahkan <code>.env</code> ke <code>.gitignore</code> supaya tidak masuk lagi.',
+    },
+    {
+      t: 'git clean -n — selalu lihat dulu',
+      cmd: 'git clean -n',
+      why: 'File untracked tidak ada di riwayat mana pun: sekali dihapus, <b>tidak ada reflog</b> yang bisa mengembalikannya. Karena itu Git memaksa pakai <code>-f</code>, dan kamu sebaiknya menjalankan <code>-n</code> dulu untuk melihat daftarnya.',
+    },
+    {
+      t: 'git clean -fd — sapu untracked, abaikan yang di-.gitignore',
+      cmd: 'git clean -fd',
+      why: '<code>coretan.txt</code> hilang, tapi <code>.env</code> <b>aman</b> — file yang diabaikan .gitignore tidak ikut disapu. Itulah kenapa <code>.env</code> tetap di tempatnya setelah perintah ini.',
+    },
+    {
+      t: 'git clean -fdX — hanya yang diabaikan',
+      cmd: 'git clean -fdX   ·   git clean -fdx (semua, termasuk yang diabaikan)',
+      why: 'Huruf besar <code>-X</code> = kebalikan dari <code>-x</code>: <code>-fdX</code> cuma menyapu file yang diabaikan .gitignore (di sini <code>.env</code>), sedangkan <code>-fdx</code> menyapu keduanya. Karena itu biasakan <code>git clean -ndx</code> dulu.',
+    },
+  ];
+
+  function renderFlowRmClean(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const board = document.createElement('div');
+    board.className = 'rc-board';
+    board.innerHTML = `
+      <div class="rc-side">
+        <div class="rc-head">📁 Folder kerja</div>
+        <div class="rc-files">
+          <div class="rc-file" data-f="app"><span class="rc-name">app.js</span><span class="rc-tag tracked">dilacak</span></div>
+          <div class="rc-file" data-f="coretan"><span class="rc-name">coretan.txt</span><span class="rc-tag untracked">untracked</span></div>
+          <div class="rc-file" data-f="env"><span class="rc-name">.env</span><span class="rc-tag ignored">diabaikan</span></div>
+        </div>
+        <div class="rc-empty">folder kerja bersih</div>
+      </div>
+      <div class="rc-side rc-stage">
+        <div class="rc-head">📦 Staging</div>
+        <div class="rc-files">
+          <div class="rc-file rc-del" data-s="del"><span class="rc-name">deleted: app.js</span></div>
+        </div>
+        <div class="rc-hint">penghapusan <b>baru</b> ada di sini sampai kamu commit</div>
+      </div>`;
+    host.appendChild(board);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const f = (n) => board.querySelector(`[data-f="${n}"]`);
+    const fApp = f('app'), fCoretan = f('coretan'), fEnv = f('env');
+    const sDel = board.querySelector('[data-s="del"]');
+    const envTag = fEnv.querySelector('.rc-tag');
+    const empty = board.querySelector('.rc-empty');
+    const stageHint = board.querySelector('.rc-hint');
+
+    function draw(k) {
+      fApp.classList.toggle('gone', k >= 1);              // dicatat hapus oleh git rm
+      sDel.classList.toggle('on', k >= 1);                // muncul di staging
+      stageHint.classList.toggle('on', k >= 1);
+      fEnv.classList.toggle('loose', k >= 2);             // dilepas dari Git (--cached)
+      envTag.textContent = k >= 2 ? 'untracked' : 'diabaikan';
+      envTag.classList.toggle('untracked', k >= 2);
+      envTag.classList.toggle('ignored', k < 2);
+      fCoretan.classList.toggle('preview', k === 3);      // git clean -n
+      fEnv.classList.toggle('preview', k === 3);
+      fCoretan.classList.toggle('gone', k >= 4);          // git clean -fd
+      fEnv.classList.toggle('gone', k >= 5);              // git clean -fdX
+      empty.classList.toggle('on', k >= 5);
+
+      const s = RMFLOW[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${s.t}`;
+      caption.querySelector('.fl-why').innerHTML = s.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${s.cmd.replace(/\n/g, '<br>')}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: RMFLOW.length, interval: 3600, onShow: draw, param: 'rmflow' });
+  }
+  window.renderFlowRmClean = renderFlowRmClean;
 })();
