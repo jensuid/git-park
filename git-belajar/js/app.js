@@ -370,8 +370,21 @@
     if (sub === 'bisect') return null; // penjelasan bertahap (start / good / run / reset) lebih informatif
     if (sub === 'worktree' || sub === 'submodule' || sub === 'restore') return null;
     if (sub === 'stash') {
-      if (/pop/.test(c)) return mk('git stash pop melakukan apa?', 'Mengembalikan perubahan yang disimpan tadi ke folder kerja', 'Menghapus perubahan yang disimpan tadi');
+      if (/\bpop\b/.test(c)) return mk('git stash pop melakukan apa?', 'Mengembalikan perubahan yang disimpan tadi ke folder kerja', 'Menghapus perubahan yang disimpan tadi');
+      if (/\bapply\b/.test(c)) return mk('Bedanya stash apply dengan stash pop?', 'Apply mengembalikan perubahan tapi entri stash-nya tetap ada di daftar', 'Apply mengembalikan perubahan lalu menghapus entri stash-nya');
+      if (/\bdrop\b/.test(c)) return mk('Kamu menjalankan git stash drop. Apa yang terjadi?', 'Entri stash dibuang tanpa mengembalikan perubahannya', 'Entri stash dikembalikan ke folder kerja lalu dihapus');
+      if (/\blist\b/.test(c)) return mk('Isi git stash list adalah…', 'Daftar simpanan sementara, terbaru di stash@{0}', 'Daftar commit yang belum di-push ke GitHub');
+      if (/-u\b|--include-untracked/.test(c)) return mk('Kenapa pakai git stash -u?', 'Karena stash biasa tidak ikut menyimpan file yang belum dilacak (untracked)', 'Karena stash biasa tidak bisa dipakai di folder yang belum punya commit');
       return mk('Setelah git stash, perubahanmu ada di mana?', 'Di laci stash; folder kerja jadi bersih', 'Di staging, siap di-commit');
+    }
+    if (sub === 'log') {
+      if (/--graph/.test(c)) return mk('Garis tambahan pada git log --graph menandakan apa?', 'Bentuk percabangan riwayat: commit mana yang menyatu dari branch mana', 'Urutan waktu commit dari yang paling lama ke yang paling baru');
+      if (/--all/.test(c)) return mk('git log --all menampilkan…', 'Commit dari semua branch, termasuk yang bukan branch aktif', 'Semua commit yang sudah di-push ke GitHub saja');
+      if (/-p\b|--patch/.test(c)) return mk('git log -p menambahkan apa pada tiap commit?', 'Baris kode yang berubah (diff) di commit itu', 'Daftar nama branch yang memuat commit itu');
+      if (/-S\s/.test(c)) return mk('git log -S "kata" mencari apa?', 'Commit yang menambah atau menghapus "kata" itu dari kode', 'Commit yang pesannya mengandung kata itu');
+      if (/--oneline/.test(c)) return mk('Pada git log --oneline, satu baris berisi…', 'Hash pendek + pesan commit, satu commit per baris', 'Nama branch + jumlah commit di branch itu');
+      if (/-n\s*\d+\b|-\d+\b/.test(c)) return mk('Jumlah commit yang ditampilkan git log dibatasi oleh…', 'Opsi -n / -5: hanya beberapa commit terbaru', 'Otomatis: Git menampilkan maksimal 10 commit');
+      return mk('Urutan yang dipakai git log adalah…', 'Dari commit terbaru di atas ke commit paling lama di bawah', 'Dari commit pertama di atas ke commit terbaru di bawah');
     }
     if (sub === 'tag') return mk('Tag itu seperti apa?', 'Label penunjuk commit, tidak membuat commit baru', 'Commit khusus bertanda versi');
     if (sub === 'rm') {
@@ -415,7 +428,13 @@
       if (/--amend/.test(c)) return 'Commit terakhir <b>ditulis ulang</b> (pesan atau isinya). Karena isinya berubah, nomor hash-nya ikut berubah.';
       return `Snapshot resmi tersimpan di branch sebagai commit <code>${cid}</code>. Titik ini aman: bisa dikembalikan kapan pun lewat <code>git reflog</code>.`;
     }
-    if (sub === 'log') return 'Riwayat commit dari yang terbaru. Perhatikan tanda seperti <code>(HEAD -&gt; main)</code>: itu menunjukkan posisi kamu sekarang.';
+    if (sub === 'log') {
+      if (/--graph/.test(c)) return 'Riwayat ditampilkan sebagai pohon: garis vertikal = branch, garis yang menyatu = merge. Enak untuk melihat commit mana berasal dari branch mana.';
+      if (/--all/.test(c)) return 'Commit dari <b>semua branch</b> ikut ditampilkan, bukan cuma branch yang sedang kamu pakai.';
+      if (/-p\b|--patch/.test(c)) return 'Tiap commit ditempeli diff-nya: baris apa yang ditambah dan dihapus saat commit itu dibuat.';
+      if (/-S\s/.test(c)) return 'Pencarian isi kode: hanya commit yang menambah atau menghapus teks itu yang muncul. Berguna untuk melacak kapan sebuah baris lahir atau hilang.';
+      return 'Riwayat commit dari yang terbaru. Perhatikan tanda seperti <code>(HEAD -&gt; main)</code>: itu menunjukkan posisi kamu sekarang.';
+    }
     if (sub === 'diff') return /--staged|--cached/.test(c) ? 'Beda antara staging dan commit terakhir \u2014 inilah yang akan masuk kalau kamu commit sekarang.' : 'Beda antara file di folder kerja dan staging \u2014 perubahan yang belum kamu <code>git add</code>.';
     if (sub === 'branch') {
       if (/-d\b/.test(c)) return 'Branch dihapus. Commit-nya tidak hilang, hanya labelnya yang dilepas.';
@@ -455,7 +474,13 @@
       return 'Branch mundur ke commit itu, perubahan yang dilepas <b>tetap ada di folder kerja</b> sebagai perubahan belum di-commit.';
     }
     if (sub === 'revert') return 'Cara aman membatalkan: dibuat <b>commit baru</b> yang isinya kebalikan dari commit lama. Riwayat tidak ditulis ulang, jadi aman untuk branch bersama.';
-    if (sub === 'stash') return /pop/.test(c) ? 'Perubahan yang disimpan tadi dikeluarkan lagi ke folder kerja.' : /list/.test(c) ? 'Daftar "laci" penyimpanan sementara milikmu.' : 'Perubahan setengah jadi dimasukkan ke <b>laci</b>, folder kerja kembali bersih. Ambil lagi dengan <code>git stash pop</code>.';
+    if (sub === 'stash') {
+      if (/\bpop\b/.test(c)) return 'Perubahan yang disimpan tadi dikeluarkan lagi ke folder kerja, dan entrinya <b>dihapus</b> dari daftar stash.';
+      if (/\bapply\b/.test(c)) return 'Perubahan dikembalikan ke folder kerja, tapi entri stash-nya <b>tetap disimpan</b> \u2014 jadi bisa dipakai lagi di branch lain.';
+      if (/\bdrop\b/.test(c)) return 'Entri stash dibuang tanpa mengembalikan perubahannya. Perubahan itu tidak masuk ke commit mana pun, jadi praktis hilang.';
+      if (/\blist\b/.test(c)) return 'Daftar "laci" penyimpanan sementara milikmu, yang paling baru di <code>stash@{0}</code>.';
+      return 'Perubahan setengah jadi dimasukkan ke <b>laci</b>, folder kerja kembali bersih. Ambil lagi dengan <code>git stash pop</code>.';
+    }
     if (sub === 'rm') return /--cached/.test(c)
       ? 'File <b>dilepas dari Git tapi tetap ada di folder kerja</b>. Sekarang dia jadi untracked — berguna kalau kamu tidak sengaja meng-commit file yang seharusnya diabaikan (mis. <code>.env</code>).'
       : 'File dihapus dari folder kerja <b>dan</b> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan file itu — bisa dilihat di <code>git show &lt;commit-lama&gt;</code>.'; 

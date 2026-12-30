@@ -345,7 +345,7 @@
       p('  git merge <branch> | diff --staged | diff main hotfix | restore <f> | reset --hard HEAD~1', 'dim');
       p('  git remote add origin <url> | push -u origin main | push --force-with-lease | pull | pull --rebase | clone <url>', 'dim');
       p('  git branch -d <br> (hanya yang sudah merge) | branch -D <br> (hapus paksa)', 'dim');
-      p('  git stash | stash pop | revert HEAD | reflog | show <id>', 'dim');
+      p('  git stash | stash pop|apply|drop|list | revert HEAD | reflog | show <id>', 'dim');
       p('  git rebase <branch> | rebase -i HEAD~3 | rebase --continue | rebase --abort', 'dim');
       p('  git merge --squash <branch> | commit --amend', 'dim');
       p('  git cherry-pick <id> | cherry-pick --continue | cherry-pick --abort', 'dim');
@@ -1243,6 +1243,20 @@
         this.workdir = { ...s.workdir };
         this.index = { ...s.index };
         p('Perubahan dari stash dikembalikan ✓', 'ok');
+        return;
+      }
+      if (sub === 'apply') {
+        if (!this.stash.length) { p('error: tidak ada stash', 'err'); return; }
+        const s = this.stash[0];
+        this.workdir = { ...s.workdir };
+        this.index = { ...s.index };
+        p('Perubahan dari stash dikembalikan ✓ (entri stash tetap ada di daftar)', 'ok');
+        return;
+      }
+      if (sub === 'drop') {
+        if (!this.stash.length) { p('error: tidak ada stash', 'err'); return; }
+        const s = this.stash.shift();
+        p(`stash dibuang: ${s.label}`, 'ok');
         return;
       }
       if (sub === 'list') {

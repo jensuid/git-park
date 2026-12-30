@@ -246,6 +246,22 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
   terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
 
+### Paket 7 — stash & log (kuis + engine)
+- **`js/engine.js` `cmd_stash`**: tambah `stash apply` (mengembalikan perubahan, entri stash
+  tetap ada) dan `stash drop` (buang entri teratas tanpa mengembalikan). `git help` ikut
+  menyebut `apply|drop|list`.
+- **`explainQuizFor`** — kuis khusus untuk:
+  `stash` pop/apply/drop/list/-u (5 varian, sebelumnya cuma pop vs generic) dan **log** yang
+  sebelumnya tidak punya kuis sama sekali: `--oneline`, `--graph`, `--all`, `-p/--patch`,
+  `-S "teks"`, `-n/-5`, plus log polos.
+- **`explainFor`** ikut dibedakan: stash (pop vs apply vs drop vs list) dan log
+  (--graph/--all/-p/-S vs polos).
+- Verifikasi: 17 perintah dieksekusi lewat `#termIn` di Chrome headless — semua kuis yang
+  dimaksud muncul (mis. "Bedanya stash apply dengan stash pop?", "Garis tambahan pada
+  git log --graph menandakan apa?"); hitungan stash di panel kanan: 0 → stash 1 →
+  apply tetap 1 → drop 0; jawaban kuis menampilkan teks explainFor yang sesuai ("✓ Tepat.
+  Riwayat ditampilkan sebagai pohon…").
+
 ### Paket 6 — perluasan penjelasan + sub-nav dirapikan
 - **`explainFor`** (`js/app.js`) kini membedakan kasus yang sebelumnya dijawab generik:
   `push --force-with-lease` / `--force` / `--delete` / `-u`, `bisect start|run|reset`,
