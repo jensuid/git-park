@@ -59,8 +59,16 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 - Verifikasi probe: state per langkah benar (`app.gone`, `staging.del`, `env.loose`,
   `preview`, `coretan.gone`, `env.gone`, `empty.on`); 414px → `docSW 399`, board 337px
   1 kolom, tidak ada overflow.
-- Catatan: screenshot visual animasi ini belum berhasil diambil (capture_screenshot
-  memotret sebelum skrip scroll jalan) — yang dicek hanya lewat probe DOM.
+- **Screenshot visual (sudah)**: lewat Chrome CLI — bukan `capture_screenshot` — karena
+  capturer bawaan memotret sebelum skrip scroll jalan:
+  `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new
+   --window-size=1440,900 --virtual-time-budget=8000 --screenshot=/tmp/x.png
+   http://localhost:8777/_probe-vis.html` (probe = iframe index.html + `scrollTo` ke
+  `#flowRm` setelah 1200ms). Hasil dicek dengan `read` pada file PNG:
+  langkah 4 → `coretan.txt` & `.env` tersorot kuning (preview `clean -n`), staging
+  `deleted: app.js`; langkah 6 → "folder kerja bersih" + caption `-fdX`.
+  414px → board satu kolom (Folder kerja di atas Staging), tanpa overflow.
+  Trik ini dipakai lagi kalau butuh screenshot animasi lain.
 
 ### Sesi sebelumnya: simulasi `.gitignore` sungguhan
 - **Engine (`js/engine.js`)**:
@@ -553,5 +561,5 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `clean -x`, Putar mengulang).
 - Simulasi `.gitignore` → **selesai** (lihat sesi ini).
 - Animasi `git rm`/`git clean`, `check-ignore -v`, `clean -X` → **selesai** (sesi ini).
-- Ide berikut: screenshot visual animasi `rm/clean` (belum terverifikasi mata);
-  kartu "peta cepat" untuk rm/clean di tab Konsep; ekspor progres (JSON).
+- Screenshot visual animasi `rm/clean` → **selesai** (lihat trik Chrome CLI di atas).
+- Ide berikut: kartu "peta cepat" untuk rm/clean di tab Konsep; ekspor progres (JSON).
