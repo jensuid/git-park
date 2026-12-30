@@ -102,12 +102,17 @@ jawaban kuis tab 6, skor mini-kuis "Apa yang terjadi?", dan daftar misi yang per
 ## Tes
 
 ```bash
-tests/run.sh          # 28 kasus explainFor / explainQuizFor, Chrome headless
+tests/run.sh          # 44 kasus explainFor + 11 skenario ?auto=, Chrome headless
 ```
 
-`tests/explain.test.html` menjalankan daftar perintah di simulator lalu memastikan panel
-"Apa yang terjadi?" memuat penjelasan yang benar (kuis atau teks). Keluar kode 1 kalau ada
-kasus gagal, kode 2 kalau Chrome tidak ada.
+Dua halaman tes dijalankan berurutan:
+- `tests/explain.test.html` — menjalankan daftar perintah di simulator lalu memastikan panel
+  "Apa yang terjadi?" memuat penjelasan yang benar (kuis atau teks).
+- `tests/scenarios.test.html` — memuat tiap skenario `?auto=…` (demo, konflik, rebase,
+  squash, cherry, bisect, stash, worktree, submodule, tag, reflog) di iframe baru dan
+  memastikan terminal terisi, graf punya node, dan tidak ada error JS.
+
+Keluar kode 1 kalau ada kasus gagal, kode 2 kalau Chrome tidak ada.
 
 ## Navigasi
 

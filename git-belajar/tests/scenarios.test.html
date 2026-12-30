@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>tes skenario ?auto=…</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, monospace; background: #0f1524; color: #d6e0ee; margin: 0; }
+  pre { padding: 16px; white-space: pre-wrap; }
+  .ok { color: #34d399; }
+  .bad { color: #f87171; }
+  iframe { position: absolute; left: -9999px; width: 1100px; height: 680px; border: 0; }
+</style>
+</head>
+<body>
+<!--
+  Tes asap untuk semua skenario simulator lewat URL ?auto=…
+  Tiap skenario dimuat di iframe baru, lalu dicek: terminal berisi penanda
+  pembuka skenario, graf punya node, dan tidak ada error JS.
+  Jalankan lewat tests/run.sh (butuh server http + Chrome headless).
+-->
+<pre id="result">menunggu…</pre>
+<script>
+const CASES = [
+  // [nilai ?auto=, penanda di terminal, keterangan]
+  ['demo',      'Initialized empty Git repository', 'demo (tombol contoh)'],
+  ['conflict',  'Skenario konflik dimulai',         'konflik merge'],
+  ['rebase',    'Skenario rebase',                  'rebase'],
+  ['squash',    'Skenario squash',                  'rebase -i / squash'],
+  ['cherry',    'Skenario cherry-pick',             'cherry-pick'],
+  ['bisect',    'Skenario bisect',                  'bisect'],
+  ['stash',     'Skenario stash',                   'stash'],
+  ['worktree',  'Skenario worktree',                'worktree'],
+  ['submodule', 'Skenario submodule',               'submodule'],
+  ['tag',       'Skenario rilis',                   'tag + blame'],
+  ['reflog',    'Skenario reflog',                  'reflog'],
+];
+
+const rows = [];
+
+function one(name, needle, label) {
+  return new Promise((resolve) => {
+    const f = document.createElement('iframe');
+    f.src = `../index.html?tab=simulator&fast=1&auto=${name}`;
+    document.body.appendChild(f);
+    let errs = [];
+    f.addEventListener('load', () => {
+      const w = f.contentWindow;
+      w.addEventListener('error', (e) => errs.push(e.message));
+      setTimeout(() => {
+        const d = f.contentDocument;
+        const term = ((d.getElementById('termOut') || {}).textContent || '').replace(/\s+/g, ' ');
+        const nodes = d.querySelectorAll('#graph svg text').length +
+                      d.querySelectorAll('#graph svg circle').length;
+        const pass = term.includes(needle) && nodes > 0 && errs.length === 0;
+        rows.push({
+          label, pass,
+          got: errs.length ? 'error: ' + errs[0]
+            : `penanda=${term.includes(needle)} graf=${nodes} term=${term.length}ch`,
+        });
+        f.remove();
+        resolve();
+      }, 1500);
+    });
+  });
+}
+
+(async () => {
+  // ?auto=demo butuh jaringan tak ada; jalankan berurutan supaya hemat CPU
+  for (const [name, needle, label] of CASES) await one(name, needle, label);
+  const pass = rows.filter((r) => r.pass).length;
+  const fail = rows.filter((r) => !r.pass);
+  const esc = (t) => t.replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]));
+  const lines = rows.map((r) => (r.pass ? 'PASS  ' : 'FAIL  ') + r.label +
+    (r.pass ? '' : `\n        ${r.got}`));
+  document.getElementById('result').innerHTML =
+    lines.map((l) => `<span class="${l.startsWith('PASS') ? 'ok' : 'bad'}">${esc(l)}</span>`).join('\n') +
+    `\n\n=== HASIL: ${pass}/${rows.length} lulus, ${fail.length} gagal ===`;
+  document.title = fail.length ? `FAIL ${fail.length}` : 'PASS';
+})();
+</script>
+</body>
+</html>

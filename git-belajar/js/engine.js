@@ -443,7 +443,9 @@
       const targets = args.filter((a) => !a.startsWith('-'));
       if (!targets.length) { p('pemakaian: git rm <file> | git rm --cached <file>', 'err'); return; }
 
-      const tracked = new Set([...Object.keys(this.index), ...Object.keys(this.headTree())]);
+      // yang dilacak Git = isi index saja. File yang sudah dihapus di staging
+      // (belum di-commit) tidak lagi dilacak, sama seperti git asli.
+      const tracked = new Set(Object.keys(this.index));
       const pick = [];
       for (const t of targets) {
         const hits = [...tracked].filter((f) => f === t || f.startsWith(t.replace(/\/$/, '') + '/'));

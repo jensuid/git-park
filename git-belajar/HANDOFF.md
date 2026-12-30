@@ -40,7 +40,27 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: `git rm` / `git clean` — penjelasan sadar-konteks + tes
+### Sesi ini: rm idempoten dibetulkan + tes asap semua `?auto=`
+- **Engine (`cmd_rm`)**: `tracked` sekarang `Object.keys(this.index)` saja (bukan index +
+  headTree). Jadi `git rm a.txt` dua kali → yang kedua `fatal: pathspec 'a.txt' tidak cocok
+  dengan file apa pun yang dilacak`, sama seperti git asli (dulu sukses-sukses saja).
+  Efek samping dicek: `git rm --cached b.txt` lalu `git rm b.txt` juga ditolak (b.txt sudah
+  untracked) — benar.
+- **`?auto=` varian reflog/tag/worktree/submodule ternyata SUDAH ada** (app.js baris
+  ~1704–1707) dan semuanya jalan; diverifikasi lewat probe: 11 skenario, tanpa error JS,
+  graf terisi. Jadi kandidat itu resmi dicoret.
+- Yang dikerjakan sebagai gantinya: **`tests/scenarios.test.html`** — memuat tiap
+  `?auto=…` (demo, conflict, rebase, squash, cherry, bisect, stash, worktree, submodule,
+  tag, reflog) di iframe baru, cek penanda pembuka di `#termOut`, `#graph svg` punya
+  node, dan `window.onerror` kosong.
+- **`tests/run.sh`** sekarang menjalankan dua halaman (`run_page <file> <budget>`), cetak
+  hasil keduanya, exit 1 kalau salah satu gagal. `explain.test.html` +1 kasus
+  (`git rm a.txt` dua kali) → **44/44**. Skenario **11/11**.
+- Verifikasi: `PORT=8797 bash tests/run.sh` → 44/44 + 11/11, exit 0. Uji negatif: penanda
+  'reflog' sengaja diubah → `10/11 lulus, 1 gagal` (jalur gagal benar).
+- README bagian Tes diperbarui (44 kasus + 11 skenario).
+
+### Sesi sebelumnya: `git rm` / `git clean` — penjelasan sadar-konteks + tes
 - `explainFor` (`js/app.js`) untuk `rm`:
   pathspec tidak cocok → teks khusus (file tidak dilacak; untuk untracked pakai `git clean -fd`);
   file punya perubahan belum di-stage → "Git menolak menghapus" + pilihan `git add`/`git rm -f`;
@@ -440,7 +460,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
 - Auto-scroll semua animasi + Putar berhenti setelah gulir manual → **selesai** (lihat sesi ini).
-- `explainFor` untuk `git rm` / `git clean` → **selesai** (lihat sesi ini).
-- Ide berikut: `?auto=` varian untuk reflog/tag/worktree/submodule; tombol "Putar"
-  lanjut otomatis dari langkah terakhir (sekarang berhenti di ujung); kasus lain yang
-  belum punya teks khusus: `git rm -r <dir>`, `git clean -x` (ikut .gitignore).
+- `explainFor` untuk `git rm` / `git clean` → **selesai**; `?auto=` varian reflog/tag/
+  worktree/submodule → **ternyata sudah ada** + kini dijaga tes asap (`scenarios.test.html`).
+- Ide berikut: tombol "Putar" lanjut otomatis dari langkah terakhir (sekarang berhenti di
+  ujung); kasus yang belum punya teks khusus: `git rm -r <dir>`, `git clean -x` (ikut
+  .gitignore); jumlah commit/node yang diharapkan per skenario belum diassert ketat.
