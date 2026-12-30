@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi animasi `git bisect` (tab Konsep).
+Terakhir diperbarui: sesi animasi `git stash` + `git cherry-pick` (tab Konsep).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
@@ -29,15 +29,35 @@ Terakhir diperbarui: sesi animasi `git bisect` (tab Konsep).
   `renderFlowConflict(host)` (konflik merge, 5 langkah, tab Workflow tim), dan
   `renderFlowSquash(host)` (rebase -i / squash, 5 langkah, tab GitHub), dan
   `renderFlowBisect(host)` (git bisect, 5 langkah, tab Konsep),
+  `renderFlowStash(host)` (git stash, 5 langkah, tab Konsep),
+  `renderFlowCherry(host)` (git cherry-pick, 5 langkah, tab Konsep),
   plus `mountPlayer()` (◀ / ▶ Putar / ▶, penghitung "N / total", dot yang bisa diklik).
-  Diinisialisasi malas lewat `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash'|'bisect')`.
+  Diinisialisasi malas lewat
+  `window.flowEnsure('solo'|'team'|'duel'|'conflict'|'squash'|'bisect'|'stash'|'cherry')`.
 - `js/app.js` — tab, terminal `exec()`, `refresh()`, panel Isi Repo / Reflog /
   Misi Terpandu (16 misi), skenario (`?auto=`), cheatsheet (11 kategori),
   kuis tab 6 (10 soal), panel **"Apa yang terjadi?"** + **mini-kuis**.
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: animasi `git bisect` (tab 1 · Konsep)
+### Sesi ini: animasi `git stash` + `git cherry-pick` (tab 1 · Konsep)
+1. Dua section baru di tab **1 · Konsep**, setelah `flowDuel`:
+   `<div class="flow-card" id="flowStash">` dan `<div class="flow-card" id="flowCherry">`.
+2. `js/flow.js`: `STASH[]` + `renderFlowStash(host)` — board HTML dua panel
+   (Working Directory dengan baris file `.st-file`, dan "laci" `.st-stack` berisi
+   `.st-entry`). Kelas `.stashed` / `.popped` di board mengatur buka-tutup baris file
+   lewat `opacity`/`max-height`; pil branch berubah `main` → `hotfix/urgent` di langkah 3.
+3. `js/flow.js`: `CHERRY[]` + `renderFlowCherry(host)` — satu SVG dua lane (main/hotfix),
+   node `M1 M2 H1 perbaikan H3` + node `H′` (`.ch-n.new`) yang muncul di langkah 2 ke atas,
+   panah salin putus-putus `.ch-copy` (langkah 2) dan edge `M2–H′` (`.ch-picked`).
+   Pil `main` bergeser ke H′ lewat `translate` di CSS.
+4. `style.css`: blok `.st-*` dan `.ch-*`; `@media (max-width:760px)` membuat `.st-board`
+   satu kolom.
+5. `js/app.js`: `flowDone.stash` / `flowDone.cherry` + `flowEnsure` saat tab `konsep` tampil.
+6. Verifikasi: `node --check` OK; screenshot langkah 1,3,5 (stash) dan 1,2,4 (cherry-pick)
+   bersih; lebar 414px dicek lewat probe iframe (`scrollWidth 414`, `over: []`).
+
+### Sesi sebelumnya: animasi `git bisect` (tab 1 · Konsep)
 1. Section **"🎬 Animasi: `git bisect` — cari commit perusak"** di tab **1 · Konsep**,
    tepat sebelum "Siklus hidup status file" — `<div class="flow-card" id="flowBisect">`.
 2. `js/flow.js`: `BISECT[]` (5 langkah) + `renderFlowBisect(host)`; satu SVG berisi 8
@@ -143,7 +163,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 `?wf=solo|team` (pilih panel Workflow), `?flow=<1..11>` / `?flowteam=<1..10>`
 (lompat ke langkah animasi), `?duel=<1..5>` (langkah merge vs rebase),
 `?conflict=<1..5>` (langkah konflik merge), `?squash=<1..5>` (langkah `rebase -i`),
-`?bisect=<1..5>` (langkah git bisect),
+`?bisect=<1..5>` (langkah git bisect), `?stash=<1..5>`, `?cherry=<1..5>`,`
 `?scrollms=<ms>` (atur jeda scroll otomatis, 0 = langsung),
 `?auto=demo|conflict|rebase|squash|cherry|bisect|worktree|submodule|tag|reflog`,
 `?fast=1`, `?apply=1`, `?scroll=<id>`, `?z=` / `?v=` untuk cache-buster.

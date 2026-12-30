@@ -29,6 +29,8 @@
     if (name === 'konsep' && window.flowEnsure) {
       setTimeout(() => window.flowEnsure('duel'), 0);
       setTimeout(() => window.flowEnsure('bisect'), 0);
+      setTimeout(() => window.flowEnsure('stash'), 0);
+      setTimeout(() => window.flowEnsure('cherry'), 0);
     }
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -1265,7 +1267,7 @@
   }
 
   /* ---------- animasi alur kerja (js/flow.js) ---------- */
-  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false, bisect: false };
+  const flowDone = { solo: false, team: false, duel: false, conflict: false, squash: false, bisect: false, stash: false, cherry: false };
   function ensureFlow(which) {
     if (which === 'conflict' && !flowDone.conflict && window.renderFlowConflict && $('#flowConflict')) {
       flowDone.conflict = true;
@@ -1278,6 +1280,14 @@
     if (which === 'bisect' && !flowDone.bisect && window.renderFlowBisect && $('#flowBisect')) {
       flowDone.bisect = true;
       window.renderFlowBisect($('#flowBisect'));
+    }
+    if (which === 'stash' && !flowDone.stash && window.renderFlowStash && $('#flowStash')) {
+      flowDone.stash = true;
+      window.renderFlowStash($('#flowStash'));
+    }
+    if (which === 'cherry' && !flowDone.cherry && window.renderFlowCherry && $('#flowCherry')) {
+      flowDone.cherry = true;
+      window.renderFlowCherry($('#flowCherry'));
     }
     if (which === 'duel' && !flowDone.duel && window.renderFlowDuel && $('#flowDuel')) {
       flowDone.duel = true;

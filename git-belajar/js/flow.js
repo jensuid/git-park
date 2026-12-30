@@ -1135,4 +1135,212 @@
     mountPlayer(controls, { count: BISECT.length, interval: 3600, onShow: draw, param: 'bisect' });
   }
   window.renderFlowBisect = renderFlowBisect;
+
+  /* =====================================================================
+     7. FLOWSTASH — git stash: menyimpan pekerjaan setengah jadi
+     ===================================================================== */
+  const STASH = [
+    {
+      t: 'Kerjaan setengah jadi, tiba-tiba disuruh pindah branch',
+      cmd: 'git status',
+      why: 'Kamu sedang di <code>main</code> dengan dua file yang sudah diubah tapi belum di-commit. Ada bug mendesak di branch lain. Kalau langsung <code>git switch</code>, perubahan itu ikut terbawa (dan sering bikin kacau) atau malah menolak pindah.',
+    },
+    {
+      t: 'Stash: perubahan disimpan ke "laci"',
+      cmd: 'git stash',
+      why: 'Git mengambil semua perubahan yang belum di-commit, menyimpannya sebagai satu tumpukan, lalu <b>mengembalikan working directory bersih</b> seperti commit terakhir. Perubahanmu tidak hilang — hanya disimpan, lengkap dengan nama branch asalnya.',
+    },
+    {
+      t: 'Sekarang bebas pindah branch',
+      cmd: 'git switch hotfix/urgent',
+      why: 'Karena working directory bersih, pindah branch jadi aman dan cepat. Isi "laci" tetap tersimpan — sifatnya <b>milik repo</b>, bukan milik branch. Kamu bisa menumpuk beberapa stash sekaligus.',
+    },
+    {
+      t: 'Kembali, lalu ambil lagi dari laci',
+      cmd: 'git switch main\ngit stash pop',
+      why: '<code>git stash pop</code> mengembalikan perubahan terakhir <b>dan</b> menghapusnya dari laci (kalau mau tetap tersimpan: <code>git stash apply</code>). Kalau ada konflik, selesaikan seperti konflik biasa.',
+    },
+    {
+      t: 'Stash itu tas sementara, bukan tempat penyimpanan',
+      cmd: 'git stash list   ·   git stash drop   ·   git stash clear',
+      why: 'Stash yang lama bisa terlupakan dan membuat bingung. Aturannya: stash untuk <b>menunda sebentar</b> (jam-an), lalu segera lanjutkan atau jadikan commit di branch sendiri. Nama default seperti <code>WIP on main</code> bikin susah dikenali — pakai <code>git stash push -m "pesan"</code>.',
+    },
+  ];
+
+  function renderFlowStash(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const board = document.createElement('div');
+    board.className = 'st-board';
+    board.innerHTML = `
+      <div class="st-side">
+        <div class="st-head">Working Directory <span class="st-branch" id="stBranch">main</span></div>
+        <div class="st-files">
+          <div class="st-file" data-f="app.js"><span class="st-name">app.js</span><span class="st-tag mod">M</span><span class="st-diff">+12 −3</span></div>
+          <div class="st-file" data-f="style.css"><span class="st-name">style.css</span><span class="st-tag mod">M</span><span class="st-diff">+4 −1</span></div>
+          <div class="st-file" data-f="README.md"><span class="st-name">README.md</span><span class="st-tag clean">bersih</span></div>
+        </div>
+        <div class="st-empty">working directory bersih — sama seperti commit terakhir</div>
+      </div>
+      <div class="st-side st-laci">
+        <div class="st-head">🍶 Laci stash <span class="st-count">0</span></div>
+        <div class="st-stack">
+          <div class="st-entry on">
+            <div class="st-entry-top">stash@{0}</div>
+            <div class="st-entry-sub">WIP on main: 2 file berubah</div>
+          </div>
+        </div>
+        <div class="st-none">belum ada apa-apa di laci</div>
+      </div>`;
+
+    host.appendChild(board);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const branch = board.querySelector('#stBranch');
+    const count = board.querySelector('.st-count');
+
+    function draw(k) {
+      const stashed = k >= 1 && k <= 2;      // di laci
+      const popped = k >= 3;                 // perubahan kembali
+
+      board.classList.toggle('stashed', stashed);
+      board.classList.toggle('popped', popped);
+      board.querySelector('.st-entry').classList.toggle('on', k >= 1 && k <= 3);
+      board.querySelector('.st-none').classList.toggle('hide', k >= 1 && k <= 3);
+      count.textContent = (k >= 1 && k <= 3) ? '1' : '0';
+
+      branch.textContent = k === 2 ? 'hotfix/urgent' : 'main';
+      branch.classList.toggle('other', k === 2);
+
+      const s = STASH[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${s.t}`;
+      caption.querySelector('.fl-why').innerHTML = s.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${s.cmd.replace(/\n/g, '<br>')}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: STASH.length, interval: 3600, onShow: draw, param: 'stash' });
+  }
+  window.renderFlowStash = renderFlowStash;
+
+  /* =====================================================================
+     8. FLOWCHERRY — git cherry-pick: ambil satu commit dari branch lain
+     ===================================================================== */
+  const CHERRY = [
+    {
+      t: 'Ada perbaikan penting di branch lain',
+      cmd: 'git log hotfix --oneline',
+      why: 'Branch <code>hotfix</code> menyimpan perbaikan crash yang <b>wajib</b> ada di <code>main</code>. Tapi branch itu juga berisi commit lain yang belum siap. Merge seluruh branch = ikut membawa yang belum siap itu.',
+    },
+    {
+      t: 'Pindah ke main, lalu ambil satu commit saja',
+      cmd: 'git switch main\ngit cherry-pick a1b2c3d',
+      why: '<code>cherry-pick</code> menyalin <b>satu commit</b> (isinya, bukan riwayatnya) ke tempat kamu berdiri sekarang. Branch <code>hotfix</code> tidak tersentuh sama sekali — aman untuk backport perbaikan ke rilis lama.',
+    },
+    {
+      t: 'Lahir commit baru dengan hash baru',
+      cmd: 'git log --oneline',
+      why: 'Yang disalin adalah <b>perubahan</b>-nya, bukan commit-nya. Jadi di <code>main</code> muncul commit baru: pesan dan penulis tetap sama, tapi <b>hash-nya berbeda</b> dan parent-nya adalah main. Itu normal, bukan tanda gagal.',
+    },
+    {
+      t: 'Kalau ada konflik, itu tetap tugasmu',
+      cmd: 'git add <file>\ngit cherry-pick --continue   (atau: --abort)',
+      why: 'Bila baris yang diubah sudah berbeda di main, Git berhenti seperti merge biasa. Selesaikan penanda konflik, <code>git add</code>, lalu <code>git cherry-pick --continue</code>. Mau membatalkan saja? <code>--abort</code>.',
+    },
+    {
+      t: 'Pakai untuk sedikit commit, bukan untuk semuanya',
+      cmd: 'git cherry-pick a1b2c3d e5f6a7b',
+      why: 'Satu dua commit: enak, jelas, cocok untuk hotfix & backport. Kalau yang perlu diambil <b>semua</b> commit sebuah branch, jangan di-pick satu-satu — pakai <code>merge</code> atau <code>rebase</code> supaya riwayatnya tetap jujur.',
+    },
+  ];
+
+  function renderFlowCherry(host) {
+    const controls = document.createElement('div');
+    controls.className = 'fl-controls';
+    host.appendChild(controls);
+
+    const board = document.createElement('div');
+    board.className = 'ch-board';
+    board.innerHTML = `
+      <svg class="ch-svg" viewBox="0 0 760 250" preserveAspectRatio="xMidYMid meet">
+        <text class="ch-lane" x="26" y="46">main</text>
+        <text class="ch-lane" x="26" y="176">hotfix</text>
+        <path class="ch-e" data-e="m1m2" d="M62 64 H140"/>
+        <path class="ch-e" data-e="m2h1" d="M150 64 C 186 64, 190 154, 226 154"/>
+        <path class="ch-e" data-e="h1h2" d="M246 154 H336"/>
+        <path class="ch-e" data-e="h2h3" d="M356 154 H470"/>
+        <path class="ch-e ch-copy" data-e="copy" d="M346 138 C 330 96, 280 64, 250 64"/>
+        <path class="ch-e ch-picked" data-e="picked" d="M150 64 H236"/>
+        <g class="ch-nodes"></g>
+      </svg>`;
+
+    host.appendChild(board);
+
+    const caption = document.createElement('div');
+    caption.className = 'fl-caption';
+    caption.innerHTML = '<div class="fl-step-title"></div><div class="fl-why"></div><div class="fl-cmd"></div>';
+    host.appendChild(caption);
+
+    const g = board.querySelector('.ch-nodes');
+    const node = (id, x, y, cls, label) => `
+      <g class="ch-n ${cls}" data-n="${id}">
+        <circle cx="${x}" cy="${y}" r="11"/>
+        <text class="ch-lbl" x="${x}" y="${y + 26}" text-anchor="middle">${label}</text>
+      </g>`;
+    g.innerHTML =
+      node('m1', 62, 64, 'main', 'M1') +
+      node('m2', 150, 64, 'main', 'M2') +
+      node('h1', 236, 154, 'fix', 'H1') +
+      node('h2', 346, 154, 'fix', 'perbaikan') +
+      node('h3', 480, 154, 'fix', 'H3') +
+      node('pick', 250, 64, 'new', "H′");
+
+    const pills = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    pills.innerHTML = `
+      <g class="ch-pill pmain" data-p="main"><rect x="-30" y="-12" width="60" height="22" rx="11"/><text text-anchor="middle" y="3">main</text></g>
+      <g class="ch-pill pfix" data-p="fix"><rect x="-30" y="-12" width="60" height="22" rx="11"/><text text-anchor="middle" y="3">hotfix</text></g>`;
+    pills.querySelector('.pmain').setAttribute('transform', 'translate(150,34)');
+    pills.querySelector('.pfix').setAttribute('transform', 'translate(480,124)');
+    board.querySelector('.ch-svg').appendChild(pills);
+
+    function draw(k) {
+      const picked = k >= 2;
+      const done = k >= 4;
+
+      const q = (sel) => g.querySelector(sel);
+      q('[data-n="pick"]').classList.toggle('on', picked);
+      q('[data-n="h2"]').classList.toggle('hl', k === 0 || k === 1);
+      q('[data-n="h1"]').classList.toggle('dim', picked);
+      q('[data-n="h3"]').classList.toggle('dim', picked);
+
+      board.querySelector('[data-e="copy"]').classList.toggle('on', k === 1);
+      board.querySelector('[data-e="picked"]').classList.toggle('on', picked);
+      board.querySelector('[data-e="m1m2"]').classList.add('on');
+      board.querySelector('[data-e="m2h1"]').classList.add('on');
+      board.querySelector('[data-e="h1h2"]').classList.add('on');
+      board.querySelector('[data-e="h2h3"]').classList.add('on');
+
+      pills.querySelector('.pmain').classList.toggle('at-pick', picked);
+      pills.querySelector('.pfix').classList.toggle('dim', done);
+
+      const s = CHERRY[k];
+      caption.querySelector('.fl-step-title').innerHTML = `<span class="fl-num">${k + 1}</span> ${s.t}`;
+      caption.querySelector('.fl-why').innerHTML = s.why;
+      caption.querySelector('.fl-cmd').innerHTML = `<code>${s.cmd.replace(/\n/g, '<br>')}</code>`;
+      caption.classList.remove('fl-pop');
+      void caption.offsetWidth;
+      caption.classList.add('fl-pop');
+    }
+
+    mountPlayer(controls, { count: CHERRY.length, interval: 3600, onShow: draw, param: 'cherry' });
+  }
+  window.renderFlowCherry = renderFlowCherry;
 })();
