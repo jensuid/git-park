@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi **tautan balik simulator → animasi**.
+Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheatsheet, akurasi materi)**.
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/git-belajar/`
@@ -183,6 +183,47 @@ Terakhir diperbarui: sesi **tautan balik simulator → animasi**.
 **bentrok** dan deklarasi bawah menang → panel penjelasan tidak pernah ter-render
 tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 `explainQuizFor`, `shuffleExplainOpts`. Jangan pakai nama `renderQuiz` lagi.
+
+## Sesi terakhir — paket 1–2 hasil review (REVIEW.md)
+
+### Engine (`js/engine.js`)
+- **`cmd_config`** baru (`git config --global user.name|user.email|init.defaultBranch`)
+  — jalan tanpa repo; nilai dipakai sebagai `Author` commit.
+- **`cmd_log`** ditulis ulang: `--graph` (prefix `* `), `--all` (semua branch +
+  remote-tracking), `-p`/`--patch`, `-n N` / `-3`, `-S "teks"` (pickaxe).
+- **`cmd_branch`**: `-d` menolak branch yang belum di-merge (`ancestors(HEAD)` atau
+  remote-tracking), `-D` paksa hapus.
+- **`cmd_diff`**: dukung dua ref — `git diff main fitur`, `git diff main...fitur`.
+- **`cmd_push`**: non-fast-forward → `! [rejected]` + saran `git pull`;
+  hanya lolos dengan `--force` / `--force-with-lease` (dengan peringatan).
+- **`cmd_pull`**: `--rebase` memindahkan commit lokal ke atas `origin/<branch>`
+  (pakai `rebasing` + `replayQueue`, jadi konflik tetap bisa `--continue/--abort`).
+- `cmd_help` diperbarui mengikuti perintah baru.
+
+### Materi (`index.html`, `js/flow.js`, `js/app.js`)
+- Tabel gejala: `git log -S` (pickaxe) → `git blame <file>`; ada baris terpisah
+  untuk pickaxe.
+- `merge --squash` + `branch -d` diperbaiki → `branch -D` + penjelasan kenapa
+  `-d` gagal setelah squash (index timeline langkah 5, tabel alur kerja #10,
+  `renderFlowTeam` langkah terakhir, cheatsheet).
+- `git switch v1.2.0` diberi catatan detached HEAD (`git show v1.2.0` dulu).
+- Bisect: "7 commit" → "8 commit" di teks section (samakan dengan animasi).
+- Cheatsheet: tambah `git log -p`, `git log --oneline -5` (ganti `| head -5` yang
+  tidak didukung), `git branch -D`, `git pull --rebase`, `git diff main fitur`;
+  deskripsi `--force-with-lease` dipertegas.
+- **Urutan misi 16 langkah diurutkan ulang** (indeks array, `MISSIONS`):
+  init → branch → commit → merge ff → conflict → rebase → squash → undo → push →
+  cherry-pick → tag → reflog → blame → bisect → worktree → submodule.
+
+### Verifikasi
+- `node --check js/engine.js js/app.js js/flow.js` OK.
+- Uji engine lewat node (shim `global.window = {}`): push non-ff ditolak,
+  `--force-with-lease` lolos, `pull --rebase` meluruskan riwayat, `blame`,
+  pickaxe, `diff main fitur`, `branch -d` vs `-D`, `log --graph --all`, `config`.
+- Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`),
+  tidak ada error JS; cheatsheet 73 baris, semua entri baru muncul, `| head -5` hilang.
+- Belum: //review paket 3–5// (blok "Persiapan awal & membaca riwayat", glosarium,
+  `prefers-reduced-motion`, sub-nav sticky).
 
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,

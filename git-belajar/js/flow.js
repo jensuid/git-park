@@ -197,7 +197,7 @@
     {
       t: 'Tandai rilis',
       cmd: 'git tag -a v1.2.0 -m "rilis 1.2.0" && git push origin v1.2.0',
-      why: 'Tag adalah nama permanen untuk satu commit. Tiga bulan lagi ada bug di produksi, kamu tahu persis kode mana yang dikirim: <code>git switch v1.2.0</code>. Deploy seharusnya selalu menunjuk <b>tag</b>, bukan "pokoknya commit terakhir".',
+      why: 'Tag adalah nama permanen untuk satu commit. Tiga bulan lagi ada bug di produksi, kamu tahu persis kode mana yang dikirim: <code>git show v1.2.0</code> (atau <code>git switch v1.2.0</code> — HEAD jadi detached, kembali dengan <code>git switch main</code>). Deploy seharusnya selalu menunjuk <b>tag</b>, bukan "pokoknya commit terakhir".',
       run: (s) => {
         s.pill('tag', 'v1.2.0', 664, P_TAG, C_TAG);
       },
@@ -423,8 +423,8 @@
     {
       t: 'Sinkronkan laptop',
       who: 'Kamu',
-      cmd: 'git switch main && git pull && git branch -d feat/halaman-profil',
-      why: 'Langkah terakhir yang paling sering dilupakan. Tanpa ini, main lokalmu tertinggal dan besok kamu bikin branch dari kode yang sudah basi.',
+      cmd: 'git switch main && git pull && git branch -D feat/halaman-profil',
+      why: 'Langkah terakhir yang paling sering dilupakan. Tanpa ini, main lokalmu tertinggal dan besok kamu bikin branch dari kode yang sudah basi. Perhatikan <code>-D</code>: PR tadi di-merge dengan <b>squash</b>, jadi Git tidak menganggap commit aslinya "sudah merge" — <code>-d</code> akan menolak.',
       cards: [{ side: 'local', title: 'main terbaru ✓', note: 'branch kerja dihapus' }],
       wire: 'down',
     },

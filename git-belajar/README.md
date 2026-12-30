@@ -83,6 +83,15 @@ git-belajar/
     └── app.js      # wiring UI: tab, animasi konsep, terminal, misi, cheatsheet, kuis
 ```
 
+## Akurasi & batasan simulator
+
+- Simulator memeriksa hal-hal yang di Git asli juga gagal: push non-fast-forward
+  ditolak (kecuali `--force-with-lease`), `git branch -d` menolak branch yang belum
+  di-merge (pakai `-D` untuk hasil squash merge).
+- Didukung: `git log --oneline --graph --all`, `git log -p`, `git log -3`,
+  `git log -S "teks"` (pickaxe), `git diff main fitur`, `git pull --rebase`,
+  `git config --global user.name/user.email`, `git blame <file>`.
+
 ## Catatan
 
 - Semua data hilang saat halaman di-refresh — ini memang simulator latihan, tidak menyentuh repo asli.

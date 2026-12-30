@@ -314,6 +314,22 @@
     }
 
     /* ---------- command implementations ---------- */
+    cmd_config(args, p) {
+      const pos = args.filter((a) => !a.startsWith('-'));
+      const key = pos[0];
+      const value = pos.slice(1).join(' ');
+      if (!key) {
+        p('Identitas commit kamu (dipakai sebagai Author):', 'dim');
+        p(`  user.name  = ${this.user.name}`);
+        p(`  user.email = ${this.user.email}`);
+        return;
+      }
+      if (key === 'user.name') { this.user.name = value || this.user.name; p(`user.name diset → ${this.user.name}`, 'ok'); return; }
+      if (key === 'user.email') { this.user.email = value || this.user.email; p(`user.email diset → ${this.user.email}`, 'ok'); return; }
+      if (key === 'init.defaultBranch') { p(`init.defaultBranch diset → ${value || 'main'} (dipakai pada git init berikutnya)`, 'ok'); return; }
+      p(`config '${key}' disimpan (simulator hanya memakai user.name / user.email)`, 'dim');
+    }
+
     cmd_init(args, p) {
       if (this.initialized) { p('Reinitialized existing Git repository in .git/', 'dim'); return; }
       this.initialized = true;
@@ -323,10 +339,12 @@
 
     cmd_help(args, p) {
       p('Perintah yang tersedia di simulator ini:', 'ok');
-      p('  git init | status | add <f>|. | commit -m "pesan" | log --oneline', 'dim');
+      p('  git config --global user.name "Nama" | user.email "e@x.com"  (boleh tanpa repo)', 'dim');
+      p('  git init | status | add <f>|. | commit -m "pesan" | log --oneline | log --oneline --graph --all | log -p | log -3', 'dim');
       p('  git branch | branch <nama> | switch <nama> | switch -c <nama>', 'dim');
-      p('  git merge <branch> | diff --staged | restore <f> | reset --hard HEAD~1', 'dim');
-      p('  git remote add origin <url> | push -u origin main | pull | clone <url>', 'dim');
+      p('  git merge <branch> | diff --staged | diff main hotfix | restore <f> | reset --hard HEAD~1', 'dim');
+      p('  git remote add origin <url> | push -u origin main | push --force-with-lease | pull | pull --rebase | clone <url>', 'dim');
+      p('  git branch -d <br> (hanya yang sudah merge) | branch -D <br> (hapus paksa)', 'dim');
       p('  git stash | stash pop | revert HEAD | reflog | show <id>', 'dim');
       p('  git rebase <branch> | rebase -i HEAD~3 | rebase --continue | rebase --abort', 'dim');
       p('  git merge --squash <branch> | commit --amend', 'dim');
@@ -576,44 +594,97 @@
 
     cmd_log(args, p) {
       const oneline = args.includes('--oneline');
-      const refArg = args.filter((a) => !a.startsWith('-'))[0];
-      let headId = this.headCommitId();
-      if (refArg) {
-        const r = this.resolve(refArg);
-        if (!r) { p(`fatal: '${refArg}' tidak dikenal`, 'err'); return; }
-        headId = r;
+      const graph = args.includes('--graph');
+      const all = args.includes('--all');
+      const patch = args.includes('-p') || args.includes('--patch');
+
+      // --5 / -n 5
+      let limit = null;
+      const nIdx = args.indexOf('-n');
+      if (nIdx >= 0 && args[nIdx + 1]) limit = parseInt(args[nIdx + 1], 10) || null;
+      args.forEach((a) => { const m = /^-(\d+)$/.exec(a); if (m) limit = parseInt(m[1], 10); });
+
+      // -S "teks" → pickaxe: cari commit yang menambah/menghapus teks itu
+      const sIdx = args.indexOf('-S');
+      const needle = sIdx >= 0 ? (args[sIdx + 1] || '') : null;
+      const refs = args.filter((a, i) => !a.startsWith('-') && !/^\d+$/.test(a) && !(needle !== null && i === sIdx + 1));
+      const headNow = this.headCommitId();
+      let starts = [headNow];
+      if (refs.length) {
+        const r = this.resolve(refs[0]);
+        if (!r) { p(`fatal: '${refs[0]}' tidak dikenal`, 'err'); return; }
+        starts = [r];
+      } else if (all) {
+        starts = [headNow, ...Object.values(this.branches), ...Object.values(this.remoteBranches)];
       }
-      if (!headId) { p('fatal: belum ada commit sama sekali', 'err'); return; }
+      starts = starts.filter(Boolean);
+      if (!starts.length) { p('fatal: belum ada commit sama sekali', 'err'); return; }
+
+      const lines = [];
       const seen = new Set();
-      const walk = (id, depth) => {
+      const walk = (id) => {
         if (!id || seen.has(id)) return;
         seen.add(id);
         const c = this.commits[id];
         const labels = this.branchLabels(id).map((l) => (l === this.branchName() && this.head.type === 'branch' ? l + ' <- HEAD' : l));
-        const refs = labels.length ? ` (${labels.join(', ')})` : (this.headCommitId() === id ? ' (HEAD)' : '');
+        const refsTxt = labels.length ? ` (${labels.join(', ')})` : (headNow === id ? ' (HEAD)' : '');
+        const pre = graph ? '* ' : '';
         if (oneline) {
-          p(`${id}${refs} ${c.message}`, id === headId ? 'ok' : '');
+          lines.push({ text: `${pre}${id}${refsTxt} ${c.message}`, color: id === headNow ? 'ok' : '' });
         } else {
-          p(`commit ${id}${refs}`, id === headId ? 'ok' : '');
-          p(`Author: ${c.author}`, 'dim');
-          p(`Date:   hari-${c.time}`, 'dim');
-          p('');
-          p('    ' + c.message);
-          p('');
+          lines.push({ text: `${pre}commit ${id}${refsTxt}`, color: id === headNow ? 'ok' : '' });
+          lines.push({ text: `Author: ${c.author}`, color: 'dim' });
+          lines.push({ text: `Date:   hari-${c.time}`, color: 'dim' });
+          lines.push({ text: '', color: '' });
+          lines.push({ text: '    ' + c.message, color: '' });
+          if (patch) {
+            const par = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+            new Set([...Object.keys(par), ...Object.keys(c.tree)]).forEach((f) => {
+              if (par[f] === c.tree[f]) return;
+              lines.push({ text: `diff --git a/${f} b/${f}`, color: 'dim' });
+              String(par[f] === undefined ? '' : par[f]).split('\n').forEach((l) => lines.push({ text: '- ' + l, color: 'err' }));
+              String(c.tree[f] === undefined ? '' : c.tree[f]).split('\n').forEach((l) => lines.push({ text: '+ ' + l, color: 'ok' }));
+            });
+          }
+          lines.push({ text: '', color: '' });
         }
-        for (const par of c.parents) walk(par, depth + 1);
+        for (const par of c.parents) walk(par);
       };
-      walk(headId, 0);
+      starts.forEach(walk);
+      let out = lines;
+      if (needle !== null) {
+        const hits = [...seen].filter((id) => {
+          const c = this.commits[id];
+          const par = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+          return Object.keys(c.tree).some((f) => String(c.tree[f]).includes(needle) && String(par[f] || '') .includes(needle) === false);
+        });
+        p(`(pickaxe) commit yang menambah/menghapus teks "${needle}":`, 'dim');
+        out = hits.map((id) => ({ text: `${id} ${this.commits[id].message}`, color: id === headNow ? 'ok' : '' }));
+        if (!out.length) { p('tidak ada commit yang cocok', 'dim'); return; }
+      }
+      if (limit) out = out.slice(0, limit);
+      out.forEach((l) => p(l.text, l.color));
     }
 
     cmd_branch(args, p) {
-      const del = args.indexOf('-d') >= 0 ? args[args.indexOf('-d') + 1] : null;
+      const dashD = args.indexOf('-D') >= 0;
+      const di = args.indexOf('-d') >= 0 ? args.indexOf('-d') : (dashD ? args.indexOf('-D') : -1);
+      const del = di >= 0 ? args[di + 1] : null;
+      const force = dashD;
       const names = args.filter((a) => !a.startsWith('-'));
       if (del) {
         if (!this.branches[del]) { p(`error: branch '${del}' tidak ada`, 'err'); return; }
         if (del === this.branchName()) { p('error: tidak bisa hapus branch yang sedang aktif', 'err'); return; }
+        const tip = this.branches[del];
+        const merged = this.ancestors(this.headCommitId()).has(tip)
+          || Object.values(this.remoteBranches).some((rid) => this.ancestors(rid).has(tip));
+        if (!merged && !force) {
+          p(`error: branch '${del}' belum di-merge ke HEAD.`, 'err');
+          p(`  Kalau isinya memang sudah masuk (mis. lewat squash/PR), hapus paksa: git branch -D ${del}`, 'warn');
+          return;
+        }
         delete this.branches[del];
-        p(`Deleted branch ${del}`, 'ok');
+        p(`Deleted branch ${del} (${tip})`, 'ok');
         return;
       }
       if (!names.length) {
@@ -1062,6 +1133,28 @@
 
     cmd_diff(args, p) {
       const staged = args.includes('--staged') || args.includes('--cached');
+      // git diff <refA> <refB>  /  git diff <refA>...<refB>  → bandingkan dua commit
+      const refArgs = args.filter((a) => !a.startsWith('-'));
+      if (refArgs.length) {
+        const spec = refArgs.join(' ').replace(/\.\.\./g, ' ').replace(/\.\./g, ' ').trim().split(/\s+/);
+        if (spec.length >= 2) {
+          const a = this.resolve(spec[0]); const b = this.resolve(spec[1]);
+          if (!a || !b) { p(`fatal: ref '${!a ? spec[0] : spec[1]}' tidak dikenal`, 'err'); return; }
+          const ta = this.commits[a].tree, tb = this.commits[b].tree;
+          const out = [];
+          [...new Set([...Object.keys(ta), ...Object.keys(tb)])].sort().forEach((f) => {
+            if (ta[f] === tb[f]) return;
+            out.push({ text: `diff --git a/${f} b/${f}`, color: 'dim' });
+            String(ta[f] === undefined ? '' : ta[f]).split('\n').forEach((l) => out.push({ text: '- ' + l, color: 'err' }));
+            String(tb[f] === undefined ? '' : tb[f]).split('\n').forEach((l) => out.push({ text: '+ ' + l, color: 'ok' }));
+            out.push({ text: '', color: '' });
+          });
+          if (!out.length) { p(`tidak ada perbedaan antara ${spec[0]} dan ${spec[1]}`, 'dim'); return; }
+          p(`(perbedaan ${spec[0]} → ${spec[1]}: '-' ada di ${spec[0]}, '+' ada di ${spec[1]})`, 'dim');
+          out.forEach((l) => p(l.text, l.color));
+          return;
+        }
+      }
       const head = this.headTree();
       const keys = new Set([...Object.keys(head), ...Object.keys(this.index), ...Object.keys(this.workdir)]);
       let buffer = [];
@@ -1185,6 +1278,8 @@
     }
 
     cmd_push(args, p) {
+      const force = args.includes('--force') || args.includes('-f');
+      const lease = args.includes('--force-with-lease');
       if (!this.remoteAdded) {
         p('fatal: remote belum ada. Jalankan: git remote add origin https://github.com/user/repo.git', 'err');
         return;
@@ -1206,6 +1301,17 @@
       const id = this.branches[branch];
       if (this.remoteBranches[branch] === id) { p('Everything up-to-date', 'dim'); return; }
       const before = this.remoteBranches[branch];
+      if (before && !this.ancestors(id).has(before)) {
+        if (!force && !lease) {
+          p(`To ${this.remoteUrl}`, 'dim');
+          p(` ! [rejected]        ${branch} -> ${branch} (non-fast-forward)`, 'err');
+          p('error: push ditolak — commit di GitHub belum ada di lokalmu.', 'err');
+          p('  Tarik dulu:  git pull   (lalu selesaikan konflik bila ada)', 'warn');
+          p(`  Kalau kamu YAKIN ingin menimpa remote: git push --force-with-lease (perluas: bisa menghapus kerja orang lain)`, 'warn');
+          return;
+        }
+        p(`(+) push paksa (${lease ? '--force-with-lease' : '--force'}) — riwayat di remote ditimpa. Rekan setim harus reset; jangan lakukan di main bersama.`, 'warn');
+      }
       const count = [...this.ancestors(id)].length;
       this.remoteBranches[branch] = id;
       this.upstream = branch;
@@ -1215,12 +1321,39 @@
     }
 
     cmd_pull(args, p) {
+      const wantRebase = args.includes('--rebase') || args.includes('-r');
       if (!this.remoteAdded) { p('fatal: remote belum ada', 'err'); return; }
       const branch = this.branchName();
       const remoteId = this.remoteBranches[branch];
-      if (!remoteId) { p(`Ada yang aneh: origin/${branch} tidak ada di remote. Jalankan push dulu.`, 'err'); return; }
+      if (!remoteId) { p(`fatal: origin/${branch} belum ada di remote — jalankan push dulu (atau: git pull origin ${branch})`, 'err'); return; }
       if (remoteId === this.headCommitId()) { p('Already up to date.', 'dim'); return; }
       p(`Menarik origin/${branch} ...`, 'dim');
+      if (this.rebasing) { p('error: rebase sedang berjalan. Selesaikan dulu (--continue / --abort).', 'err'); return; }
+
+      if (wantRebase) {
+        const onto = remoteId;
+        const anc = this.ancestors(onto);
+        const queue = [];
+        let cur = this.headCommitId();
+        while (cur && !anc.has(cur)) { queue.unshift(cur); cur = this.commits[cur].parents[0]; }
+        if (!queue.length) {
+          if (this.head.type === 'branch') this.branches[this.head.name] = onto;
+          this.index = { ...this.commits[onto].tree };
+          this.workdir = { ...this.commits[onto].tree };
+          p(`Fast-forward ke origin/${branch} (${onto})`, 'ok');
+          return;
+        }
+        this.rebasing = {
+          onto, originalHead: this.headCommitId(), branch: this.branchName(),
+          queue: queue.map((id) => this.commits[id]), current: null, done: [],
+        };
+        if (this.head.type === 'branch') this.branches[this.head.name] = onto;
+        this.index = { ...this.commits[onto].tree };
+        this.workdir = { ...this.commits[onto].tree };
+        p(`pull --rebase: ${queue.length} commit lokal dipindah ke atas origin/${branch} (riwayat tetap lurus) …`, 'warn');
+        this.replayQueue(p);
+        return;
+      }
       this.doMergeInto(remoteId, 'origin/' + branch, p);
     }
 

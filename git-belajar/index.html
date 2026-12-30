@@ -109,7 +109,7 @@
   <h2 class="sec-title">🎬 Animasi: <code>git bisect</code> — cari commit perusak</h2>
   <p class="sec-sub">
     Bug ada di rilis sekarang tapi tidak di <code>v1.0</code> — commit mana yang merusak? Tekan <b>▶ Putar</b>:
-    tiap tes membuang separuh kandidat, jadi 7 commit selesai dalam 3 tes.
+    tiap tes membuang separuh kandidat, jadi 8 commit selesai dalam 3 tes.
   </p>
   <div class="flow-card" id="flowBisect"></div>
 
@@ -415,8 +415,9 @@ git commit -m "feat: halaman login tampil"</code></div>
         <div class="code-block"><code>git switch main
 git merge feat/login-google        # atau: git merge --squash
 git push
-git branch -d feat/login-google</code></div>
-        <p class="small">Kalau branch tertinggal dari main: <code>git rebase main</code> di branch fitur <b>sebelum</b> merge, biar garisnya lurus. Aman, karena branch itu belum dibagikan ke siapa pun.</p>
+git branch -d feat/login-google    # kalau tadi pakai --squash → git branch -D</code></div>
+        <p class="small">Kalau branch tertinggal dari main: <code>git rebase main</code> di branch fitur <b>sebelum</b> merge, biar garisnya lurus. Aman selama branch itu belum dipakai orang lain — kalau sudah di-push dan dipakai orang lain, pakai <code>merge</code> biasa.</p>
+        <p class="small"><b>Kenapa <code>-d</code> bisa gagal setelah squash?</b> Squash tidak mencatat hubungan ke commit aslinya, jadi Git menganggap isinya belum masuk. <code>git branch -D</code> memaksa hapus — tapi cek dulu diff-nya benar-benar sudah ada di main.</p>
       </li>
       <li>
         <div class="tl-head">6 · Rilis — tag</div>
@@ -510,7 +511,7 @@ git push --tags</code></div>
         <tr><td>7</td><td>Reviewer</td><td>Baca kode, tinggalkan komentar</td><td>Approve / Request changes</td></tr>
         <tr><td>8</td><td>Kamu</td><td>Perbaiki, push lagi</td><td>PR ter-update otomatis</td></tr>
         <tr><td>9</td><td>Kamu</td><td>Merge (squash) + hapus branch</td><td>Tombol <b>Squash and merge</b></td></tr>
-        <tr><td>10</td><td>Kamu</td><td>Sinkron lagi lokal</td><td><code>git switch main &amp;&amp; git pull &amp;&amp; git branch -d feat/halaman-profil</code></td></tr>
+        <tr><td>10</td><td>Kamu</td><td>Sinkron lagi lokal</td><td><code>git switch main &amp;&amp; git pull &amp;&amp; git branch -d feat/halaman-profil</code><br><span class="small">Squash merge = bukan merge commit → pakai <code>git branch -D</code></span></td></tr>
       </tbody>
     </table>
 
@@ -620,7 +621,8 @@ git push --force-with-lease</code></div>
         <tr><td>Branch lain tertinggal</td><td><code>git rebase main</code></td><td>Di branch sendiri, jangan di main</td></tr>
         <tr><td>Cari commit penyebab bug</td><td><code>git bisect</code></td><td>Biner: 8 commit = 3 langkah</td></tr>
         <tr><td>Ambil 1 commit dari branch lain</td><td><code>git cherry-pick &lt;id&gt;</code></td><td>Untuk hotfix / backport</td></tr>
-        <tr><td>Lihat siapa yang terakhir ubah baris ini</td><td><code>git log -S "kode"</code></td><td>Simulator mendukung <code>log --oneline &lt;branch&gt;</code></td></tr>
+        <tr><td>Lihat siapa yang terakhir ubah tiap baris</td><td><code>git blame &lt;file&gt;</code></td><td>Simulator mendukung: <code>git blame fitur.js</code></td></tr>
+        <tr><td>Cari commit yang menambah/menghapus sebuah teks</td><td><code>git log -S "kode"</code></td><td>Itu <b>pickaxe</b> — beda dengan blame (blame = pemilik tiap baris)</td></tr>
       </tbody>
     </table>
 
