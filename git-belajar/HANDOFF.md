@@ -40,7 +40,23 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: tema terang / gelap
+### Sesi ini: push + terbit ke GitHub Pages
+
+- **Repo `git-park` bersifat private** → GitHub Pages ditolak (HTTP 422, "plan does not
+  support GitHub Pages for this repository"). Jadi dibuat **repo publik terpisah**
+  `jensuid/git-belajar` (mengikuti pola repo `containers-park`) berisi isi folder
+  `git-belajar/` di root (`index.html`, `js/`, `style.css`, `README.md`, `tests/`).
+  `HANDOFF.md` dan `REVIEW.md` **tidak** ikut terbit.
+- Pages aktif: `source.branch=main`, `path=/` → **https://jensuid.github.io/git-belajar/**
+  (perlu ~1 menit sampai HTTP 200 pertama; percobaan 1–4 masih 404).
+- **`publish-pages.sh`** di akar `git-park` (private): clone dangkal repo publik → `rsync -a
+  --delete` isi `git-belajar/` → commit → push ke `main`. Kalau tidak ada perubahan, cetakan
+  "= tidak ada perubahan; situs sudah terkini". Jalankan tiap kali mau memperbarui situs.
+- Diverifikasi: `/`, `style.css`, `js/{engine,app,flow,graph}.js` → semua HTTP 200; screenshot
+  Chrome headless dari URL live tampil normal (tema terang default, tombol tema ada).
+- Commit di `git-park` sudah di-push ke `origin main`.
+
+### Sesi sebelumnya: tema terang / gelap
 
 - **Tombol `#themeBtn`** di kanan topbar: `☀️ Terang` ⇄ `🌙 Gelap`, `aria-pressed` ikut status.
 - **`js/app.js`**: `applyTheme('light'|'dark')` → `document.documentElement.dataset.theme`;
@@ -608,6 +624,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Animasi `git rm`/`git clean`, `check-ignore -v`, `clean -X` → **selesai** (sesi ini).
 - Kartu peta cepat rm/clean + skenario `?auto=rmclean` + ekspor progres JSON → **selesai**.
 - Tema terang/gelap + tombol topbar → **selesai**.
+- Push + terbit GitHub Pages (https://jensuid.github.io/git-belajar/) → **selesai**.
 - Ide berikut: **impor** JSON progres (kebalikan ekspor, biar bisa pindah perangkat);
-  menyimpan berkas ekspor ke Agent Drive; tombol tema ikut di panel tab (kalau ingin dua
-  tempat); cek kontras tombol tema di 360px.
+  isi deskripsi/topik repo publik + link balik di README; cek kontras tombol tema di 360px;
+  tambah `?` shortcut ke publish-pages.sh atau GitHub Action supaya sinkron otomatis.
