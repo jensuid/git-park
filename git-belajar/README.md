@@ -1,7 +1,6 @@
-# Belajar Git & GitHub
+# Belajar Git & GitHub — Panduan Interaktif
 
-**Demo online:** https://jensuid.github.io/git-belajar/ 
- — Panduan Interaktif
+**Demo online:** <https://jensuid.github.io/git-belajar/>
 
 Aplikasi web statis (tanpa server, tanpa dependency) untuk memahami konsep Git/GitHub dari nol
 sampai bisa dipakai di proyek nyata.
