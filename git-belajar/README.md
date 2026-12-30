@@ -91,6 +91,14 @@ git-belajar/
 4. **Glosarium** — HEAD, detached HEAD, origin, upstream, origin/main, backport,
    force-push, fast-forward.
 
+## Progres tersimpan
+
+Semua jejak belajar disimpan di `localStorage` (`git-belajar:progress:v1`): tab terakhir,
+jawaban kuis tab 6, skor mini-kuis "Apa yang terjadi?", dan daftar misi yang pernah selesai
+(ditandai "✓ pernah selesai" di sesi berikutnya). Hapus lewat tombol
+"↺ hapus progres tersimpan" di bawah kuis. Kalau browser memblokir localStorage
+(mis. mode privat), aplikasi tetap jalan — hanya tanpa ingatan.
+
 ## Tes
 
 ```bash

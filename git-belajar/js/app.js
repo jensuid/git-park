@@ -13,6 +13,52 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ---------------------------------------------------------
+     0b. progres tersimpan (localStorage)
+     ---------------------------------------------------------
+     Yang disimpan: tab terakhir, jawaban kuis tab 6, skor mini-kuis
+     "Apa yang terjadi?", dan daftar misi yang pernah selesai.
+     Semua akses dibungkus try/catch: mode privat / file:// yang
+     memblokir localStorage tetap jalan, hanya tanpa ingatan.
+  --------------------------------------------------------- */
+  const STORE_KEY = 'git-belajar:progress:v1';
+  const defaultProgress = () => ({
+    tab: null,
+    quizPicks: {},        // { index soal: index opsi terpilih }
+    quizTotal: 0,
+    quizRight: 0,
+    quizByTopic: {},
+    missionsDone: [],     // index misi yang pernah selesai
+  });
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultProgress();
+      const p = JSON.parse(raw);
+      const base = defaultProgress();
+      if (!p || typeof p !== 'object') return base;
+      return {
+        ...base,
+        ...p,
+        quizPicks: (p.quizPicks && typeof p.quizPicks === 'object') ? p.quizPicks : {},
+        quizByTopic: (p.quizByTopic && typeof p.quizByTopic === 'object') ? p.quizByTopic : {},
+        missionsDone: Array.isArray(p.missionsDone) ? p.missionsDone : [],
+      };
+    } catch (e) { return defaultProgress(); }
+  }
+  let progress = loadProgress();
+  let progressBlocked = false;
+  function saveProgress() {
+    if (progressBlocked) return;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }
+    catch (e) { progressBlocked = true; }
+  }
+  function resetProgress() {
+    progress = defaultProgress();
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* diabaikan */ }
+  }
+
+  /* ---------------------------------------------------------
      1. TAB
   --------------------------------------------------------- */
   function showTab(name) {
@@ -32,6 +78,7 @@
       setTimeout(() => window.flowEnsure('stash'), 0);
       setTimeout(() => window.flowEnsure('cherry'), 0);
     }
+    if (progress.tab !== name) { progress.tab = name; saveProgress(); }
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
@@ -177,8 +224,8 @@
   const history = [];
   let busy = false;
   let inScript = false;
-  let quizTotal = 0, quizRight = 0;
-  let quizByTopic = {};
+  let quizTotal = progress.quizTotal || 0, quizRight = progress.quizRight || 0;
+  let quizByTopic = progress.quizByTopic || {};
   const QUIZ_RECAP_EVERY = 5;
 
   function print(text, cls) {
@@ -278,6 +325,10 @@
         const st = quizByTopic[topic] || (quizByTopic[topic] = { n: 0, ok: 0 });
         st.n++;
         if (ok) st.ok++;
+        progress.quizTotal = quizTotal;
+        progress.quizRight = quizRight;
+        progress.quizByTopic = quizByTopic;
+        saveProgress();
         explainText.querySelectorAll('.eq-opt').forEach((b, j) => {
           b.disabled = true;
           if (quiz.opts[j].ok) b.classList.add('good');
@@ -324,6 +375,8 @@
       <button class="eq-reset" type="button">↺ Reset skor</button>`;
     box.querySelector('.eq-reset').addEventListener('click', () => {
       quizTotal = 0; quizRight = 0; quizByTopic = {};
+      progress.quizTotal = 0; progress.quizRight = 0; progress.quizByTopic = {};
+      saveProgress();
       setExplainHead();
       box.innerHTML = '<span class="eq-reset-done">Skor direset — mulai dari 0 lagi.</span>';
     });
@@ -712,13 +765,26 @@
     $('#missionCounter').textContent = `${doneCount}/${MISSIONS.length}`;
     box.innerHTML = '';
     let currentSeen = false;
-    MISSIONS.forEach((m) => {
+    let learnedBefore = 0;
+    MISSIONS.forEach((m, mi) => {
       const done = m.check(sim, history);
+      if (done && !progress.missionsDone.includes(mi)) {
+        progress.missionsDone.push(mi);
+        saveProgress();
+      }
+      const everDone = !done && progress.missionsDone.includes(mi);
+      if (everDone) learnedBefore++;
       const isCurrent = !done && !currentSeen;
       if (isCurrent) currentSeen = true;
       const d = document.createElement('div');
-      d.className = 'mission' + (done ? ' done' : isCurrent ? ' current' : '');
+      d.className = 'mission' + (done ? ' done' : isCurrent ? ' current' : '') + (everDone ? ' ever' : '');
       d.innerHTML = `<div class="box"></div><div><span>${m.label}</span><span class="hint">${m.hint}</span></div>`;
+      if (everDone) {
+        const tag = document.createElement('span');
+        tag.className = 'ever-tag';
+        tag.textContent = '✓ pernah selesai';
+        d.querySelector('div:last-child').appendChild(tag);
+      }
       if (m.actionFn && !done) {
         const b = document.createElement('button');
         b.className = 'btn tiny';
@@ -729,6 +795,11 @@
       }
       box.appendChild(d);
     });
+    const note = $('#missionEver');
+    if (note) {
+      note.textContent = learnedBefore ? `${learnedBefore} misi lain pernah kamu selesaikan di sesi sebelumnya.` : '';
+      note.hidden = !learnedBefore;
+    }
   }
 
   const URLP = new URLSearchParams(location.search);
@@ -1361,7 +1432,7 @@
   const quizList = $('#quizList');
   let answered = 0, correct = 0;
 
-  function renderQuiz() {
+  function renderQuiz(restore) {
     answered = 0; correct = 0;
     quizList.innerHTML = '';
     $('#quizScore').textContent = 'skor: 0 / 10';
@@ -1374,32 +1445,68 @@
       const explain = document.createElement('div');
       explain.className = 'q-explain';
       explain.textContent = item.e;
+
+      /* kunci satu kartu + catat jawabannya; dipakai juga saat memulihkan progres */
+      const lock = (idx, remember) => {
+        if (card.dataset.locked) return;
+        card.dataset.locked = '1';
+        box.querySelectorAll('button').forEach((x, xi) => {
+          x.disabled = true;
+          if (xi === item.a) x.classList.add('correct');
+        });
+        if (idx !== item.a) box.children[idx].classList.add('wrong');
+        else correct++;
+        answered++;
+        explain.classList.add('show');
+        $('#quizScore').textContent = `skor: ${correct} / ${answered} (dari ${QUIZ.length} soal)`;
+        if (remember) {
+          progress.quizPicks[i] = idx;
+          saveProgress();
+        }
+      };
+
       item.o.forEach((opt, idx) => {
         const b = document.createElement('button');
         b.className = 'q-opt';
         b.textContent = opt;
-        b.addEventListener('click', () => {
-          if (card.dataset.locked) return;
-          card.dataset.locked = '1';
-          box.querySelectorAll('button').forEach((x, xi) => {
-            x.disabled = true;
-            if (xi === item.a) x.classList.add('correct');
-          });
-          if (idx !== item.a) b.classList.add('wrong');
-          else correct++;
-          answered++;
-          explain.classList.add('show');
-          $('#quizScore').textContent = `skor: ${correct} / ${answered} (dari ${QUIZ.length} soal)`;
-        });
+        b.addEventListener('click', () => lock(idx, true));
         box.appendChild(b);
       });
       card.appendChild(box);
       card.appendChild(explain);
       quizList.appendChild(card);
+
+      if (restore && progress.quizPicks[i] != null) {
+        const pick = Number(progress.quizPicks[i]);
+        if (pick >= 0 && pick < item.o.length) lock(pick, false);
+      }
     });
   }
-  renderQuiz();
-  $('#quizReset').addEventListener('click', () => { renderQuiz(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  renderQuiz(true);
+  setExplainHead();   // tampilkan skor mini-kuis tersimpan walau belum ada perintah baru
+  $('#quizReset').addEventListener('click', () => {
+    progress.quizPicks = {};
+    saveProgress();
+    renderQuiz(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* hapus semua jejak: tab terakhir, jawaban kuis, skor mini-kuis, misi */
+  const progressReset = $('#progressReset');
+  if (progressReset) {
+    progressReset.addEventListener('click', () => {
+      resetProgress();
+      renderQuiz(false);
+      refresh();
+      setExplainHead();
+      progressReset.textContent = '✓ progres tersimpan dihapus';
+      progressReset.disabled = true;
+      setTimeout(() => {
+        progressReset.disabled = false;
+        progressReset.textContent = '↺ hapus progres tersimpan';
+      }, 1800);
+    });
+  }
 
   /* dev helper: index.html?tab=simulator&auto=demo&fast=1 */
   /* ---------------------------------------------------------
@@ -1567,6 +1674,7 @@
   }
 
   if (URLP.get('tab')) showTab(URLP.get('tab'));
+  else if (progress.tab) showTab(progress.tab);   // lanjutkan tab terakhir
   if (URLP.get('wf')) {
     const b = document.querySelector(`#wfSeg .seg-btn[data-wf="${URLP.get('wf')}"]`);
     if (b) b.click();

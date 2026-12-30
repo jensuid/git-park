@@ -278,6 +278,7 @@ git config --global init.defaultBranch main</code></div>
       <div class="panel">
         <h3>Misi Terpandu <span class="counter" id="missionCounter"></span></h3>
         <div id="missions" class="missions"></div>
+        <div class="mission-ever-note" id="missionEver" hidden></div>
       </div>
     </div>
   </div>
@@ -722,7 +723,10 @@ git push --force-with-lease</code></div>
     <div id="quizScore" class="quiz-score"></div>
   </div>
   <div id="quizList" class="quiz-list"></div>
-  <div class="nav-next"><button class="btn big" id="quizReset">↺ ulangi kuis</button></div>
+  <div class="nav-next">
+    <button class="btn big" id="quizReset">↺ ulangi kuis</button>
+    <button class="btn big ghost" id="progressReset">↺ hapus progres tersimpan</button>
+  </div>
 </section>
 
 </main>

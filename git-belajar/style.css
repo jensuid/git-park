@@ -120,7 +120,7 @@ ul.clean li { margin: .4em 0; }
   margin-top: 20px; padding: 14px 18px; border-radius: 12px;
   background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.25); font-size: 14px;
 }
-.nav-next { margin-top: 28px; display: flex; justify-content: flex-end; }
+.nav-next { margin-top: 28px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
 /* ---------------- tombol ---------------- */
 .btn {
@@ -272,6 +272,10 @@ ul.clean li { margin: .4em 0; }
 .mission.done .box::after { content: "✓"; }
 .mission .hint { display: block; font-family: var(--mono); font-size: 11px; color: #7b8aa6; margin-top: 3px; }
 .mission.current { border-color: rgba(96,165,250,.5); background: rgba(96,165,250,.07); }
+/* misi yang sudah pernah selesai di sesi sebelumnya (progres tersimpan) */
+.mission.ever { border-style: dashed; }
+.mission .ever-tag { display: inline-block; margin-top: 5px; font-size: 10.5px; font-family: var(--mono); color: #7f93b3; }
+.mission-ever-note { margin-top: 9px; font-size: 11.5px; font-family: var(--mono); color: #7b8aa6; }
 
 /* ---------------- github: alur PR ---------------- */
 .pr-flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 14px 0 6px; }

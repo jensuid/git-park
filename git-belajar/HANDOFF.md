@@ -246,6 +246,29 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
   terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
 
+### Paket 9 — progres tersimpan (localStorage)
+- Kunci: `git-belajar:progress:v1` → `{ tab, quizPicks, quizTotal, quizRight, quizByTopic, missionsDone }`.
+  Semua akses dibungkus `try/catch`; bila localStorage diblokir (`progressBlocked`) aplikasi
+  tetap jalan tanpa menyimpan.
+- **Tab terakhir**: `showTab()` menyimpan `progress.tab`; saat load, `URLP.get('tab')` tetap
+  menang, kalau tidak ada dipakai `progress.tab`, kalau tidak ada juga tab default (Konsep).
+- **Kuis tab 6**: `renderQuiz(restore)` — logika jawab diekstrak jadi `lock(idx, remember)`;
+  jawaban tersimpan di `quizPicks[i]` dan dipulihkan (kartu terkunci + penjelasan tampil)
+  saat halaman dibuka lagi. `#quizReset` menghapus `quizPicks`.
+- **Mini-kuis "Apa yang terjadi?"**: `quizTotal` / `quizRight` / `quizByTopic` dimuat dari
+  store, ditulis setiap jawaban, dan direset ikut tombol "↺ Reset skor". `setExplainHead()`
+  dipanggil sekali saat init agar skor tersimpan langsung terlihat.
+- **Misi**: index misi yang selesai masuk `missionsDone`; misi yang dulu selesai tampil
+  garis putus-putus + label "✓ pernah selesai", plus catatan `#missionEver` di bawah daftar.
+- **Tombol "↺ hapus progres tersimpan"** (`#progressReset`) di navbar kuis: reset store,
+  render ulang kuis + misi + head.
+- Verifikasi (probe iframe Chrome headless, localStorage nyata): jawab 2 soal kuis →
+  reload tanpa `?tab` → tab `simulator` aktif, 2 kartu kuis terkunci (skor 0/2), misi
+  0/16 tapi 2 `.mission.ever` + catatan, explain-head menampilkan skor tersimpan;
+  `#progressReset` → store `null`, skor 0/10, 0 kartu terkunci, reload → tab `konsep`.
+  `tests/run.sh` tetap 28/28. Screenshot: dua tombol di navbar kuis rapi, label
+  "✓ pernah selesai" terlihat di misi lama.
+
 ### Paket 8 — tes regresi penjelasan
 - `tests/explain.test.html`: menjalankan 28 perintah di simulator (iframe `index.html?tab=simulator`)
   lalu mengecek isi `#explainText` memuat potongan teks yang diharapkan. Tiap kasus =
