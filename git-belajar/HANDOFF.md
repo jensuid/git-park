@@ -40,7 +40,33 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: skenario + kartu peta cepat `rm/clean`, dan ekspor progres JSON
+### Sesi ini: tema terang / gelap
+
+- **Tombol `#themeBtn`** di kanan topbar: `☀️ Terang` ⇄ `🌙 Gelap`, `aria-pressed` ikut status.
+- **`js/app.js`**: `applyTheme('light'|'dark')` → `document.documentElement.dataset.theme`;
+  `currentTheme()`; pilihan disimpan sebagai `progress.theme` (ikut `saveProgress()`), jadi
+  ikut terhapus oleh "hapus progres tersimpan" — setelah reset, tema kembali ke preferensi
+  sistem. Kalau `progress.theme` kosong saat load → pakai `matchMedia('(prefers-color-scheme: light)')`.
+  `#progressReset` memanggil `applyTheme(...)` supaya tampilan langsung ikut kembali.
+- **`style.css`**: blok `html[data-theme="light"]` di akhir berkas (±150 baris) meng-override
+  seluruh `--bg/--panel/--line/--text/--muted` + aksen (green #0e8f63, blue #2563eb, amber
+  #a35a06, red #c62828, violet #7c3aed), lalu aturan per komponen: topbar, tabs, hero-card,
+  chip, callout, tbl, subnav, panel Isi Repo/Reflog/Misi, tombol, cheat-row, dan seluruh kuis
+  (`.q-card`, `.q-opt`, `.q-explain`, `.explain*`, `.eq-*`, `.eq-recap*`).
+- **Trik penting**: panel yang tetap gelap di tema terang (`.term`, `.graph-box`, `.flow-card`,
+  `pre`/`.code-block`) cukup diberi **reset variabel** — di dalam panel itu `--bg/--panel/--line/
+  --text/--muted` dikembalikan ke nilai tema gelap, jadi teks & tombol di dalamnya otomatis
+  kontras tanpa rewrite aturan satu per satu. Hanya `.term` (border), `.graph-box` (bg
+  #0c1220 + padding), dan `.flow-card` (bg + border) yang perlu aturan tambahan.
+- **Diverifikasi visual (Chrome headless, 1440×900 + 414px)**: beranda Konsep, Simulator,
+  Kuis, Workflow (kartu animasi), Cheatsheet, panel "Apa yang terjadi?" + mini-kuis, dan
+  tampilan mobile. Semua teks terbaca; satu iterasi perbaikan: nama kelas kuis semula salah
+  (`.quiz-opt` → sebenarnya `.q-opt`/`.q-explain`), dan flow-card awalnya masih terang.
+- **Diverifikasi localStorage**: awal `light` (preferensi sistem) → klik → `dark` → reload
+  tetap `dark` (`progress.theme="dark"`) → reset progres → kembali `light`.
+- Tes: explain **64/64**, skenario **12/12**. README: bagian "Tema terang / gelap".
+
+### Sesi sebelumnya: skenario + kartu peta cepat `rm/clean`, dan ekspor progres JSON
 - **Skenario baru `runRmCleanScenario()`** (`js/app.js`): `git init` → `.gitignore` (`*.log`,
   `.env`) → commit `app.js` + `.gitignore` → lalu `echo .env`, `coretan.txt`, `debug.log` →
   `git status --ignored`; ditutup daftar perintah yang bisa dicoba (`rm`, `rm --cached`,
@@ -581,5 +607,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Simulasi `.gitignore` → **selesai** (lihat sesi ini).
 - Animasi `git rm`/`git clean`, `check-ignore -v`, `clean -X` → **selesai** (sesi ini).
 - Kartu peta cepat rm/clean + skenario `?auto=rmclean` + ekspor progres JSON → **selesai**.
+- Tema terang/gelap + tombol topbar → **selesai**.
 - Ide berikut: **impor** JSON progres (kebalikan ekspor, biar bisa pindah perangkat);
-  menyimpan berkas ekspor ke Agent Drive lewat `agent_drive_save`; memilih tema terang/gelap.
+  menyimpan berkas ekspor ke Agent Drive; tombol tema ikut di panel tab (kalau ingin dua
+  tempat); cek kontras tombol tema di 360px.

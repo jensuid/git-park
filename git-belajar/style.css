@@ -70,6 +70,12 @@ pre { margin: .7em 0; }
 .tabs button.active {
   color: #d7f7e9; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.35);
 }
+.theme-btn {
+  font-family: inherit; font-size: 12.5px; color: var(--muted); white-space: nowrap;
+  background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px;
+  padding: 7px 11px; cursor: pointer; transition: .18s;
+}
+.theme-btn:hover { color: var(--text); border-color: rgba(52,211,153,.55); }
 
 /* ---------------- layout ---------------- */
 main { max-width: 1280px; margin: 0 auto; padding: 26px 22px 60px; }
@@ -1016,4 +1022,148 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--green); o
 @media (max-width: 700px) {
   .subnav { top: 56px; padding: 6px; margin-bottom: 14px; }
   .subnav-btn { font-size: 12px; padding: 6px 10px; }
+}
+
+/* =============================================================
+   TEMA TERANG — aktif lewat <html data-theme="light">
+   Panel yang sengaja tetap gelap (seperti blok kode di dokumentasi):
+   terminal (.term), grafik commit (.graph-box), dan kartu animasi
+   (.flow-card) — supaya warna SVG/lane tetap terbaca.
+   ============================================================= */
+html[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg-2: #ecf0f8;
+  --panel: #ffffff;
+  --panel-2: #f3f6fc;
+  --line: #d5dcec;
+  --text: #16202f;
+  --muted: #5b6b86;
+  --green: #0e8f63;
+  --blue: #2563eb;
+  --amber: #a35a06;
+  --red: #c62828;
+  --violet: #7c3aed;
+}
+html[data-theme="light"], html[data-theme="light"] body {
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(14,143,99,.10), transparent 60%),
+    radial-gradient(900px 560px at 92% 4%, rgba(37,99,235,.08), transparent 60%),
+    var(--bg);
+}
+html[data-theme="light"] b { color: #0b1220; }
+html[data-theme="light"] code { background: rgba(37,99,235,.08); color: #1d4ed8; }
+html[data-theme="light"] .topbar { background: rgba(244,246,251,.92); }
+html[data-theme="light"] .tabs button:hover { background: rgba(0,0,0,.05); }
+html[data-theme="light"] .tabs button.active { color: #0a3d2c; background: rgba(14,143,99,.13); border-color: rgba(14,143,99,.45); }
+html[data-theme="light"] .lead,
+html[data-theme="light"] .mini-card p,
+html[data-theme="light"] .card p,
+html[data-theme="light"] ul.clean,
+html[data-theme="light"] .sec-sub { color: #41506a; }
+html[data-theme="light"] .hero-card {
+  background: linear-gradient(160deg, #ffffff, #eef2f9);
+  box-shadow: 0 20px 50px -34px rgba(16,32,64,.35);
+}
+html[data-theme="light"] .mini-card { background: rgba(37,99,235,.05); }
+html[data-theme="light"] .analogy { background: rgba(37,99,235,.06); }
+html[data-theme="light"] .zone { background: rgba(16,32,64,.02); }
+html[data-theme="light"] .zone.active { background: rgba(14,143,99,.08); }
+html[data-theme="light"] .chip { background: rgba(37,99,235,.10); border-color: rgba(37,99,235,.3); color: #1e40af; }
+html[data-theme="light"] .chip.commit { background: rgba(14,143,99,.12); border-color: rgba(14,143,99,.4); color: #0a5c40; }
+html[data-theme="light"] .chip.remote { background: rgba(163,90,6,.12); border-color: rgba(163,90,6,.4); color: #7c4304; }
+html[data-theme="light"] .callout,
+html[data-theme="light"] .flow-explain { background: rgba(37,99,235,.06); color: #2b3b56; }
+html[data-theme="light"] .flow-explain.err { background: rgba(198,40,40,.07); color: #8f1d1d; }
+html[data-theme="light"] .tbl th { color: #41506a; }
+html[data-theme="light"] .tbl td { color: #2b3b56; }
+html[data-theme="light"] .tbl tr:nth-child(even) td { background: rgba(16,32,64,.02); }
+html[data-theme="light"] .subnav { background: rgba(244,246,251,.94); }
+html[data-theme="light"] .subnav-btn { color: #4b5b74; }
+html[data-theme="light"] .subnav-btn:hover { color: #16202f; background: rgba(16,32,64,.05); }
+html[data-theme="light"] .subnav-btn.on { color: #0a3d2c; background: rgba(14,143,99,.12); border-color: rgba(14,143,99,.4); }
+
+/* panel dalam simulator & daftar misi */
+html[data-theme="light"] .repo-col .f { background: rgba(16,32,64,.02); }
+html[data-theme="light"] .repo-col .f.untracked { color: #b3261e; border-color: rgba(198,40,40,.45); }
+html[data-theme="light"] .repo-col .f.staged { color: #0a6b4a; border-color: rgba(14,143,99,.45); }
+html[data-theme="light"] .repo-col .f.mod { color: #8a4b06; border-color: rgba(163,90,6,.45); }
+html[data-theme="light"] .repo-col .f.conflict { color: #8f1d1d; border-color: rgba(198,40,40,.6); background: rgba(198,40,40,.08); }
+html[data-theme="light"] .repo-col .f.ignored { color: #6b7a91; border-color: rgba(107,122,145,.4); }
+html[data-theme="light"] .repo-col .none,
+html[data-theme="light"] .reflog .none,
+html[data-theme="light"] .reflog-hint,
+html[data-theme="light"] .mission .hint,
+html[data-theme="light"] .mission-ever-note { color: #6b7a91; }
+html[data-theme="light"] .mission .ever-tag { color: #5d6b84; }
+html[data-theme="light"] .reflog-hint code { color: #0a5c40; background: rgba(14,143,99,.1); }
+html[data-theme="light"] .mission { background: rgba(16,32,64,.02); }
+html[data-theme="light"] .mission.current { background: rgba(37,99,235,.05); }
+
+/* tombol & kontrol */
+html[data-theme="light"] .btn { color: #16202f; }
+html[data-theme="light"] .btn.ghost { color: #4b5b74; background: transparent; }
+html[data-theme="light"] .seg-btn,
+html[data-theme="light"] .quick-cmds button { color: #3f4d66; background: rgba(16,32,64,.04); }
+html[data-theme="light"] .seg-btn.on { color: #0a3d2c; background: rgba(14,143,99,.14); border-color: rgba(14,143,99,.45); }
+html[data-theme="light"] .theme-btn { color: #3f4d66; background: rgba(16,32,64,.04); border-color: var(--line); }
+
+/* kuis */
+html[data-theme="light"] .q-card h4 { color: #16202f; }
+html[data-theme="light"] .q-opt { color: #2b3b56; background: rgba(16,32,64,.03); }
+html[data-theme="light"] .q-opt:hover { border-color: rgba(37,99,235,.55); background: rgba(37,99,235,.07); }
+html[data-theme="light"] .q-opt.correct { color: #0a5c40; background: rgba(14,143,99,.12); }
+html[data-theme="light"] .q-opt.wrong { color: #8f1d1d; background: rgba(198,40,40,.10); }
+html[data-theme="light"] .q-explain,
+html[data-theme="light"] .explain,
+html[data-theme="light"] .eq-recap { background: rgba(37,99,235,.06); border-color: rgba(37,99,235,.28); }
+html[data-theme="light"] .q-explain { color: #41506a; }
+html[data-theme="light"] .explain-head,
+html[data-theme="light"] .eq-recap-head { color: #1d4ed8; }
+html[data-theme="light"] .explain-body,
+html[data-theme="light"] .eq-recap-sum,
+html[data-theme="light"] .eq-ans { color: #2b3b56; }
+html[data-theme="light"] .explain-body b,
+html[data-theme="light"] .eq-recap-sum b,
+html[data-theme="light"] .eq-q { color: #16202f; }
+html[data-theme="light"] .explain-body code { color: #0a6b4a; background: rgba(14,143,99,.12); }
+html[data-theme="light"] .eq-opt { color: #2b3b56; background: rgba(37,99,235,.07); border-color: rgba(37,99,235,.28); }
+html[data-theme="light"] .eq-opt:hover:not(:disabled) { background: rgba(14,143,99,.10); border-color: rgba(14,143,99,.5); }
+html[data-theme="light"] .eq-opt.good { color: #0a5c40; background: rgba(14,143,99,.14); }
+html[data-theme="light"] .eq-opt.bad { color: #8f1d1d; background: rgba(198,40,40,.12); }
+html[data-theme="light"] .eq-ans { border-top-color: rgba(37,99,235,.2); }
+html[data-theme="light"] .eq-ans b.good-t { color: #0a7a52; }
+html[data-theme="light"] .eq-ans b.bad-t { color: #b3261e; }
+html[data-theme="light"] .eq-recap-row { color: #5b6b86; }
+html[data-theme="light"] .eq-recap-name { color: #3d4c64; }
+html[data-theme="light"] .eq-recap-bar { background: rgba(16,32,64,.12); }
+html[data-theme="light"] .cheat-row span { color: #41506a; }
+html[data-theme="light"] .cheat-row code { color: #0a6b4a; }
+html[data-theme="light"] .foot { color: #6b7a91; }
+
+/* Panel yang sengaja tetap gelap di tema terang.
+   Trik: variabel warna dikembalikan ke nilai tema gelap di dalam panel,
+   jadi semua teks/tombol di dalamnya otomatis kontras lagi. */
+html[data-theme="light"] .term,
+html[data-theme="light"] .graph-box,
+html[data-theme="light"] .flow-card,
+html[data-theme="light"] .card pre,
+html[data-theme="light"] .code-block {
+  --bg: #0b0f19;
+  --bg-2: #0f1524;
+  --panel: #131a2b;
+  --panel-2: #182238;
+  --line: #24304a;
+  --text: #e6ecf7;
+  --muted: #8b9ab3;
+  --green: #34d399;
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --violet: #a78bfa;
+}
+html[data-theme="light"] .term { border-color: #1b2437; box-shadow: 0 26px 60px -40px rgba(16,32,64,.55); }
+html[data-theme="light"] .graph-box { background: #0c1220; border-radius: 10px; padding: 8px; }
+html[data-theme="light"] .flow-card {
+  background: linear-gradient(180deg, rgba(96,165,250,.07), rgba(52,211,153,.04)), #0b0f19;
+  border-color: #1b2437;
 }

@@ -28,6 +28,7 @@
     quizRight: 0,
     quizByTopic: {},
     missionsDone: [],     // index misi yang pernah selesai
+    theme: null,          // 'light' | 'dark' | null (ikut sistem)
   });
 
   function loadProgress() {
@@ -48,6 +49,31 @@
   }
   let progress = loadProgress();
   let progressBlocked = false;
+
+  /* ---------- tema terang / gelap ---------- */
+  const themeBtn = $('#themeBtn');
+  function applyTheme(theme) {
+    const light = theme === 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    if (themeBtn) {
+      themeBtn.textContent = light ? '🌙 Gelap' : '☀️ Terang';
+      themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
+      themeBtn.title = light ? 'Ganti ke tema gelap' : 'Ganti ke tema terang';
+    }
+  }
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  }
+  // tema tersimpan menang; kalau belum ada, ikut preferensi sistem
+  applyTheme(progress.theme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = currentTheme() === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      progress.theme = next;
+      saveProgress();
+    });
+  }
   function saveProgress() {
     if (progressBlocked) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }
@@ -1583,6 +1609,7 @@
   if (progressReset) {
     progressReset.addEventListener('click', () => {
       resetProgress();
+      applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
       renderQuiz(false);
       refresh();
       setExplainHead();

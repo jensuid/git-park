@@ -76,7 +76,7 @@ git commit -m "merge fitur"
 ```
 git-belajar/
 ├── index.html      # seluruh materi (5 tab)
-├── style.css       # tema gelap, animasi chip/node/edge
+├── style.css       # tema gelap (default) + blok tema terang, animasi chip/node/edge
 └── js/
     ├── engine.js   # mesin Git mini: object store, index, branch, merge 3-way, konflik
     ├── graph.js    # rendering graf commit (SVG DAG) + animasi node/edge baru
@@ -113,6 +113,13 @@ Dua halaman tes dijalankan berurutan:
   memastikan terminal terisi, graf punya node, dan tidak ada error JS.
 
 Keluar kode 1 kalau ada kasus gagal, kode 2 kalau Chrome tidak ada.
+
+## Tema terang / gelap
+
+Tombol di kanan atas (`☀️ Terang` / `🌙 Gelap`) mengganti tema dan menyimpannya di
+`localStorage` bersama progres lain (`progress.theme`). Kalau belum pernah dipilih, tema
+mengikuti preferensi sistem (`prefers-color-scheme`). Panel yang sengaja tetap gelap di
+tema terang: terminal simulator, grafik commit, kartu animasi, dan blok kode.
 
 Tab **Kuis** punya tombol **⬇ ekspor progres (JSON)** — mengunduh `git-belajar-progres.json`
 berisi tab terakhir, jawaban kuis, skor mini-kuis per topik, dan misi yang pernah selesai.
