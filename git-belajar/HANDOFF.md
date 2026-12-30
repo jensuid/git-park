@@ -40,7 +40,25 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: tautan balik simulator → animasi
+### Sesi ini: auto-scroll baris aktif di papan tim (Workflow · tim)
+- `js/flow.js`: fungsi baru `teamKeepInView(wrap, el)` (di atas `renderFlowTeam`),
+  dipanggil di akhir `draw(k)`.
+- Aturan: **hanya** menggulir kalau (a) papan `.pr-board` sedang terlihat di viewport
+  (kalau `b.bottom < 0 || b.top > view` → tidak mengganggu), dan (b) baris aktif
+  keluar dari area aman (di bawah topbar + subnav sticky + 28px, atau lewat dari
+  `innerHeight - 20`). Gulir secukupnya (`window.scrollBy`, baris dipertahankan di
+  posisi paling dekat, bukan dipaksa ke tengah). Hormati `prefers-reduced-motion`
+  (`behavior:'auto'`).
+- Verifikasi (probe iframe `_probe-team.html`, 1200x760, Chrome headless):
+  A) papan di luar layar → klik langkah 5, `scrollY` tetap 0;
+  B) papan terlihat, lompat ke langkah 10 → `scrollY 1110 → 1162`, baris
+  `top 682 bottom 740` (aman);
+  C) balik ke langkah 1 → `1098`, baris `151–209` (aman);
+  D) tombol ◀ dari langkah 10 → baris 9 aman (`616–674`);
+  E) klik berulang saat sudah aman → `scrollY` tidak berubah (tidak goyang).
+  `tests/run.sh` tetap 28/28. `node --check js/flow.js` OK.
+
+### Sesi sebelumnya: tautan balik simulator → animasi
 1. Di tab **Simulator**, antara `#explainBox` dan `#quickCmds`: `<div class="back-anim" id="backAnim" hidden></div>`.
 2. `js/app.js`: `BACK_LINKS` (stash, cherry, bisect, rebase→flowDuel, conflict, squash)
    + `setBackLink(id)` — mengisi tombol ungu "↖ balik ke animasi …" (atau
@@ -366,5 +384,7 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git push --force-with-lease`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
-- Sorot kartu aktif di papan tim (`.pr-row.on` sudah ada) — sekarang masih highlight
-  lembut; bisa ditambah auto-scroll ke kartu yang sedang aktif.
+- Auto-scroll papan tim → **selesai** (lihat sesi ini).
+- Ide berikut: auto-scroll serupa untuk `renderFlowSolo` (DAG 11 langkah di tab
+  Workflow) bila node aktif keluar layar di ponsel; hentikan gulir otomatis kalau
+  pengguna baru saja menggulir manual (deteksi `wheel`/`touchmove`).

@@ -430,6 +430,25 @@
     },
   ];
 
+  /* Gulirkan halaman secukupnya agar baris aktif papan tim terlihat.
+     Dilewati kalau papannya sendiri sedang di luar layar (mis. animasi lain). */
+  function teamKeepInView(wrap, el) {
+    if (!el) return;
+    const view = window.innerHeight;
+    const b = wrap.getBoundingClientRect();
+    if (b.bottom < 0 || b.top > view) return;
+    const nav = Array.from(document.querySelectorAll('.subnav'))
+      .find((n) => n.getBoundingClientRect().height > 0);
+    const topbar = document.querySelector('.topbar');
+    const top = (topbar ? topbar.offsetHeight : 0) + (nav ? nav.offsetHeight : 0) + 28;
+    const bottom = view - 20;
+    const r = el.getBoundingClientRect();
+    if (r.top >= top && r.bottom <= bottom) return;
+    const mid = Math.min(Math.max(top, r.top), Math.max(top, bottom - r.height));
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: Math.round(r.top - mid), behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   function renderFlowTeam(host) {
     const wrap = document.createElement('div');
     wrap.className = 'pr-board';
@@ -496,6 +515,7 @@
       caption.classList.remove('fl-pop');
       void caption.offsetWidth;
       caption.classList.add('fl-pop');
+      teamKeepInView(wrap, cur);
     }
 
     const player = mountPlayer(controls, { count: TEAM.length, interval: 3000, onShow: draw, param: 'flowteam' });
