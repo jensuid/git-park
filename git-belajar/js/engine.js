@@ -440,8 +440,10 @@
     cmd_rm(args, p) {
       const cached = args.includes('--cached');
       const force = args.includes('-f') || args.includes('--force');
+      const recursive = args.includes('-r') || args.includes('--recursive') ||
+        args.some((a) => /^-[a-zA-Z]*r/.test(a));
       const targets = args.filter((a) => !a.startsWith('-'));
-      if (!targets.length) { p('pemakaian: git rm <file> | git rm --cached <file>', 'err'); return; }
+      if (!targets.length) { p('pemakaian: git rm <file> | git rm --cached <file> | git rm -r <folder>', 'err'); return; }
 
       // yang dilacak Git = isi index saja. File yang sudah dihapus di staging
       // (belum di-commit) tidak lagi dilacak, sama seperti git asli.
@@ -449,7 +451,13 @@
       const pick = [];
       for (const t of targets) {
         const hits = [...tracked].filter((f) => f === t || f.startsWith(t.replace(/\/$/, '') + '/'));
-        if (!hits.length) p(`fatal: pathspec '${t}' tidak cocok dengan file apa pun yang dilacak`, 'err');
+        if (!hits.length) { p(`fatal: pathspec '${t}' tidak cocok dengan file apa pun yang dilacak`, 'err'); continue; }
+        // folder (atau lebih dari satu file) butuh -r, sama seperti git asli
+        const isDir = !hits.includes(t);
+        if (isDir && !recursive) {
+          p(`fatal: tidak bisa menghapus '${t}' — itu folder, bukan file. Tambahkan -r: git rm -r ${t}`, 'err');
+          continue;
+        }
         hits.forEach((f) => { if (!pick.includes(f)) pick.push(f); });
       }
       if (!pick.length) return;
@@ -478,7 +486,7 @@
     /* ---------- git clean ---------- */
     cmd_clean(args, p) {
       const dry = args.includes('-n') || args.includes('--dry-run');
-      const force = args.includes('-f') || args.includes('-fd') || args.includes('-df') || args.includes('--force');
+      const force = args.includes('--force') || args.some((a) => /^-[a-zA-Z]*f/.test(a));
       // untracked = ada di folder kerja tapi tidak dikenal index
       const untracked = Object.keys(this.workdir).filter((f) => !(f in this.index));
       if (!untracked.length) { p('Tidak ada file untracked — tidak ada yang perlu dibersihkan.', 'dim'); return; }

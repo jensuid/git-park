@@ -102,7 +102,7 @@ jawaban kuis tab 6, skor mini-kuis "Apa yang terjadi?", dan daftar misi yang per
 ## Tes
 
 ```bash
-tests/run.sh          # 44 kasus explainFor + 11 skenario ?auto=, Chrome headless
+tests/run.sh          # 50 kasus explainFor + 11 skenario ?auto=, Chrome headless
 ```
 
 Dua halaman tes dijalankan berurutan:

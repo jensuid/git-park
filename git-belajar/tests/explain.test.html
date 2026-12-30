@@ -69,6 +69,13 @@ const CASES = [
   ['echo ubah > b.txt',                     'working directory',                             'ubah b.txt'],
   ['git rm b.txt',                          'menolak menghapus',                             'rm file berubah ditolak'],
   ['git rm -f b.txt',                       'Dihapus paksa',                                 'rm -f'],
+  // ---- rm -r (folder) & clean -x ----
+  ['echo q > libs/ui.js',                   'working directory',                             'buat libs/ui.js'],
+  ['git add libs/ui.js',                    'staging area',                                  'add libs/ui.js'],
+  ['git rm libs',                           'hanya bekerja untuk satu file',                 'rm folder tanpa -r'],
+  ['git rm -r libs',                        'Dihapus rekursif',                              'rm -r folder'],
+  ['echo s > sampah.txt',                   'working directory',                             'buat sampah.txt'],
+  ['git clean -fdx',                        'diabaikan',                                     'clean -x'],
 ];
 
 function run() {

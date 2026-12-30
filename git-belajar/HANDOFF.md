@@ -40,7 +40,23 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: 2 misi baru (`git rm --cached`, `git clean`) + assert ketat skenario
+### Sesi ini: `git rm -r` / `git clean -x` + tombol Putar mengulang dari langkah 1
+- **Engine `cmd_rm`**: folder (pathspec yang cocok lewat prefix, bukan nama file persis) kini
+  butuh `-r`/`--recursive` — tanpa itu `fatal: tidak bisa menghapus 'libs' — itu folder, bukan
+  file. Tambahkan -r: git rm -r libs`. Flag `-r` dikenali dalam gabungan (`-rf`).
+- **Engine `cmd_clean`**: deteksi `force` digeneralisasi jadi `args.some(a => /^-[a-zA-Z]*f/)`
+  supaya `git clean -fdx` jalan (dulu cuma `-f`, `-fd`, `-df`).
+- **`explainFor`**: rm → teks "menolak menghapus folder tanpa izin tegas" dan teks
+  "Dihapus rekursif" untuk `-r`; clean → teks `-x` (ikut menyapu file yang diabaikan
+  `.gitignore`, plus catatan jujur bahwa `.gitignore` belum disimulasikan di simulator).
+  **`explainQuizFor`**: `rm -r` dan `clean -x` mengembalikan `null` → teks panjang yang tampil.
+- **`mountPlayer`**: `start()` sekarang `if (i >= total - 1) show(0)` — menekan **Putar** di
+  langkah terakhir mengulang dari langkah 1 (sebelumnya diam saja).
+- **Tes**: `explain.test.html` +6 kasus → **50/50**; skenario tetap 11/11.
+  Probe putar: `?bisect=5` → klik Putar → langkah 1 ("❚❚ Jeda") → satu interval → langkah 2.
+- README: "44 kasus" → "50 kasus".
+
+### Sesi sebelumnya: 2 misi baru (`git rm --cached`, `git clean`) + assert ketat skenario
 - **`MISSIONS` (`js/app.js`) +2 di ujung daftar** (indeks 16 & 17; `missionsDone` menyimpan
   indeks, jadi menambah di ujung tidak merusak progres lama):
   - "Keluarkan file rahasia dari Git tanpa menghapusnya (git rm --cached)":
@@ -481,6 +497,9 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Auto-scroll semua animasi + Putar berhenti setelah gulir manual → **selesai** (lihat sesi ini).
 - `explainFor` untuk `git rm` / `git clean` → **selesai**; `?auto=` varian reflog/tag/
   worktree/submodule → **ternyata sudah ada** + kini dijaga tes asap (`scenarios.test.html`).
-- Ide berikut: tombol "Putar" lanjut otomatis dari langkah terakhir (sekarang berhenti di
-  ujung); kasus yang belum punya teks khusus: `git rm -r <dir>`, `git clean -x` (ikut
-  .gitignore). (Misi `git rm --cached` / `git clean` + assert ketat skenario → selesai.)
+- Semua kandidat di daftar lama sudah selesai (misi rm/clean, assert skenario, `rm -r`,
+  `clean -x`, Putar mengulang).
+- Ide berikut yang belum dikerjakan: simulasi `.gitignore` sungguhan di engine (supaya
+  `git clean -x`, `git status --ignored`, dan kuis `.gitignore` tidak cuma teori);
+  animasi untuk `git rm` / `git clean`; ekspor progres (JSON) atau mode "lanjutkan misi
+  terakhir" antar perangkat lewat Agent Drive.

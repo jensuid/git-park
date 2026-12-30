@@ -441,13 +441,15 @@
     }
     if (sub === 'tag') return mk('Tag itu seperti apa?', 'Label penunjuk commit, tidak membuat commit baru', 'Commit khusus bertanda versi');
     if (sub === 'rm') {
-      if (/tidak cocok dengan file apa pun|belum di-stage/i.test(out)) return null;
+      if (/tidak cocok dengan file apa pun|belum di-stage|itu folder, bukan file/i.test(out)) return null;
       if (/(^|\s)-f\b|--force/.test(c)) return null;
+      if (/(-r\b|--recursive)/.test(c)) return null;
       if (/--cached/.test(c)) return mk('git rm --cached menghapus file dari Git tapi tidak dari folder kerja. Akibatnya?', 'File tetap ada di folder, tapi jadi untracked — Git berhenti mengawasinya', 'File tetap dilacak Git seperti biasa, cuma namanya diganti');
       return mk('Setelah git rm, penghapusan file itu sudah tersimpan permanen di riwayat?', 'Belum — baru di staging, harus di-commit dulu', 'Sudah — file langsung hilang dari riwayat selamanya');
     }
     if (sub === 'clean') {
       if (/requireForce|Tidak ada file untracked/i.test(out)) return null;
+      if (/(^|\s)-[a-zA-Z]*x\b/.test(c)) return null;
       if (/(^|\s)(-n|--dry-run)\b/.test(c)) return mk('git clean -n melakukan apa?', 'Cuma menampilkan file untracked yang akan dihapus (percobaan)', 'Langsung menghapus semua file untracked');
       return mk('git clean -fd menghapus file apa saja?', 'Hanya file untracked — file yang sudah di-commit aman', 'Semua file di folder kerja, termasuk yang sudah di-commit');
     }
@@ -538,15 +540,18 @@
       return 'Perubahan setengah jadi dimasukkan ke <b>laci</b>, folder kerja kembali bersih. Ambil lagi dengan <code>git stash pop</code>.';
     }
     if (sub === 'rm') {
+      if (/itu folder, bukan file/i.test(out)) return 'Git <b>menolak</b> menghapus folder tanpa izin tegas. <code>git rm</code> hanya bekerja untuk satu file; untuk folder kamu harus menulis <code>git rm -r &lt;folder&gt;</code> — dan itu menghapus <i>semua</i> file di dalamnya, dari folder kerja maupun staging. Karena itu Git meminta kamu menyebut <code>-r</code> dulu.';
       if (/tidak cocok dengan file apa pun/i.test(out)) return 'Git tidak menemukan file itu di antara file yang <b>dilacak</b>. Cek namanya (dan path-nya) dengan <code>git status</code> atau <code>ls</code>. Untuk membuang file <i>untracked</i> (yang belum pernah di-commit) pakai <code>git clean -fd</code>, bukan <code>git rm</code>.';
       if (/belum di-stage/i.test(out)) return 'Git <b>menolak</b> menghapus: file itu punya perubahan yang belum disimpan ke staging, dan menghapusnya berarti kehilangan pekerjaan itu. Dua pilihan aman: <code>git add</code> lalu commit dulu, atau paksa dengan <code>git rm -f</code> kalau perubahannya memang mau dibuang.';
       if (/--cached/.test(c)) return 'File <b>dilepas dari Git tapi tetap ada di folder kerja</b>. Sekarang dia jadi untracked — berguna kalau kamu tidak sengaja meng-commit file yang seharusnya diabaikan (mis. <code>.env</code>).';
+      if (/(-r\b|--recursive)/.test(c)) return 'Dihapus <b>rekursif</b>: folder itu beserta semua file di dalamnya hilang dari folder kerja <i>dan</i> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan semuanya, jadi masih bisa dilihat lewat <code>git show &lt;commit-lama&gt;</code>.';
       if (/(^|\s)-f\b|--force/.test(c)) return 'Dihapus <b>paksa</b>: <code>-f</code> membuat Git menghapus file itu walau isinya punya perubahan yang belum di-commit. Penghapusannya tetap baru di staging — riwayat lama masih menyimpan versi file itu sampai kamu commit.';
       return 'File dihapus dari folder kerja <b>dan</b> penghapusannya dicatat di staging. Riwayat lama tetap menyimpan file itu — bisa dilihat di <code>git show &lt;commit-lama&gt;</code>. Kalau file itu masih di stage dan belum di-commit, <code>git restore --staged &lt;file&gt;</code> + <code>git restore &lt;file&gt;</code> mengembalikannya.';
     }
     if (sub === 'clean') {
       if (/requireForce/i.test(out)) return 'Git <b>menolak</b> jalan: tanpa <code>-f</code> perintah ini dianggap berbahaya, dan memang benar — file untracked tidak ada di riwayat, jadi sekali dihapus tidak ada reflog yang bisa mengembalikannya. Lihat dulu daftarnya dengan <code>git clean -n</code>, baru jalankan <code>git clean -fd</code> kalau sudah yakin.';
       if (/Tidak ada file untracked/i.test(out)) return 'Tidak ada file untracked di folder kerja — semuanya sudah dilacak Git, jadi <code>git clean</code> tidak ada yang perlu disapu.';
+      if (/(^|\s)-[a-zA-Z]*x\b/.test(c)) return 'Dengan <code>-x</code> Git menyapu juga file yang <b>diabaikan</b> <code>.gitignore</code> — file yang memang tidak pernah masuk Git. Hati-hati: file lokal berharga (mis. <code>.env</code>) biasanya bersembunyi di situ. Catatan: di simulator ini <code>.gitignore</code> belum disimulasikan, jadi hasilnya sama seperti <code>-fd</code>.';
       if (/(^|\s)(-n|--dry-run)\b/.test(c)) return 'Mode percobaan: tidak ada yang dihapus, hanya file untracked yang <i>akan</i> dihapus yang ditampilkan. Biasakan lihat dulu sebelum pakai <code>-fd</code>.';
       return 'Menyapu bersih file <b>untracked</b> (yang belum pernah masuk Git). File yang sudah di-commit tidak tersentuh, jadi <code>git clean -fd</code> tidak bisa membatalkan perubahan yang belum kamu simpan ke Git — di sini tidak ada reflog untuk menyelamatkannya.';
     }

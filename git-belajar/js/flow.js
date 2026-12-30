@@ -53,6 +53,7 @@
     function start() {
       if (timer) return;
       flAutoScrollMuteUntil = 0;   // niat eksplisit: boleh menggulir otomatis lagi
+      if (i >= total - 1) show(0);  // di langkah terakhir, Putar mulai lagi dari awal
       play.innerHTML = '❚❚ Jeda';
       bar.classList.add('playing');
       timer = setInterval(() => {
