@@ -229,6 +229,23 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   (diagram yang memang di-scroll horizontal, sudah ada sebelumnya); 3 tabel render;
   screenshot 1440 bersih.
 
+### Paket 4 — aksesibilitas (`style.css`)
+- **`@media (prefers-reduced-motion: reduce)`** (blok baru di akhir file): durasi animasi &
+  transisi → `.001ms`, `scroll-behavior: auto`, dan `transform` hover dinonaktifkan.
+- **`:focus-visible`** global (outline hijau 2px, offset 2) + daftar selector khusus
+  (`.btn`, `.fl-btn`, `.fl-dot`, `.tabs button`, `.map-card`, `.back-btn`, `#reflogList button`),
+  plus aturan untuk `input`/`textarea`.
+- **Target sentuh**: titik langkah `.fl-dot` sekarang kotak 24×24 (WCAG 2.2 AA) dengan titik
+  visual 9px digambar lewat `::after`; `gap` 4px → pitch 28px, tidak tumpang tindih.
+  `.btn.tiny` dapat `min-height: 32px`.
+- **`@media (pointer: coarse)`**: `.btn.tiny`/`.fl-btn` min-height 40px, `.fl-dot` 34×34
+  (titik 11px), `.back-btn` padding 10px 16px.
+- **Kontras**: `#5b6b83` (`.sq-lane`, `.ch-lane`) dan `#6b7a90` (`.st-none`) dinaikkan ke
+  `var(--muted)` `#8b9ab3` → lolos AA.
+- Verifikasi: probe 414 — `scrollWidth 399`, `over: []` (konsep & simulator), nol error JS;
+  `.btn.tiny` computed `min-height: 32px`; `.fl-dot` box 24×24 pitch 28; titik aktif tetap
+  terlihat (screenshot); aturan `prefers-reduced-motion` & `:focus-visible` ada di CSSOM.
+
 ### Verifikasi
 - `node --check js/engine.js js/app.js js/flow.js` OK.
 - Uji engine lewat node (shim `global.window = {}`): push non-ff ditolak,
@@ -236,8 +253,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
   pickaxe, `diff main fitur`, `branch -d` vs `-D`, `log --graph --all`, `config`.
 - Probe iframe 1440 di Chrome headless: 16 misi ter-render (`missionCounter`),
   tidak ada error JS; cheatsheet 73 baris, semua entri baru muncul, `| head -5` hilang.
-- Sudah dikerjakan: paket 3 (di atas). Belum: paket 4–5 review
-  (`prefers-reduced-motion`, `:focus-visible`, target sentuh, sub-nav sticky).
+- Sudah dikerjakan: paket 3 & 4 (di atas). Belum: paket 5 review (sub-nav sticky untuk tab
+  panjang, keseimbangan tinggi terminal vs kolom kanan).
 
 ## Dev helper URL
 `?tab=simulator|konsep|github|workflow|cheatsheet|kuis`,

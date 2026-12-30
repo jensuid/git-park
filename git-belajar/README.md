@@ -91,6 +91,14 @@ git-belajar/
 4. **Glosarium** — HEAD, detached HEAD, origin, upstream, origin/main, backport,
    force-push, fast-forward.
 
+## Aksesibilitas
+
+- Menghormati `prefers-reduced-motion` (animasi & transisi dimatikan).
+- Cincin fokus keyboard terlihat di semua tombol, tab, dan kartu.
+- Target sentuh: titik langkah 24×24 (34×34 di layar sentuh), tombol kecil minimal
+  32px (40px di layar sentuh).
+- Kontras teks redup memenuhi WCAG AA.
+
 ## Akurasi & batasan simulator
 
 - Simulator memeriksa hal-hal yang di Git asli juga gagal: push non-fast-forward

@@ -132,7 +132,7 @@ ul.clean li { margin: .4em 0; }
 .btn:hover { transform: translateY(-1px); border-color: rgba(52,211,153,.55); box-shadow: 0 10px 24px -14px rgba(52,211,153,.9); }
 .btn:active { transform: translateY(0) scale(.985); }
 .btn.big { font-size: 14.5px; padding: 11px 18px; }
-.btn.tiny { font-size: 12px; padding: 5px 10px; }
+.btn.tiny { font-size: 12px; padding: 7px 11px; min-height: 32px; }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
 
 /* ---------------- animasi 4 area ---------------- */
@@ -562,13 +562,19 @@ ul.clean li { margin: .4em 0; }
 .fl-btn:disabled { opacity: .35; cursor: default; }
 .fl-bar.playing .fl-play { border-color: rgba(52,211,153,.6); background: rgba(52,211,153,.16); color: #a7f3d0; }
 .fl-count { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-left: 4px; }
-.fl-dots { display: inline-flex; gap: 5px; margin-left: auto; }
+.fl-dots { display: inline-flex; gap: 4px; margin-left: auto; }
+/* Kotak tombolnya 20px (mudah diklik), titik visualnya 9px di tengah */
 .fl-dot {
-  width: 9px; height: 9px; padding: 0; border-radius: 99px; cursor: pointer;
-  border: 1px solid rgba(96,165,250,.4); background: transparent; transition: all .18s;
+  width: 24px; height: 24px; padding: 0; border: 0; background: transparent;
+  border-radius: 99px; cursor: pointer; position: relative;
 }
-.fl-dot.done { background: rgba(52,211,153,.55); border-color: rgba(52,211,153,.6); }
-.fl-dot.on { background: var(--green); border-color: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.18); transform: scale(1.15); }
+.fl-dot::after {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 9px; height: 9px; border-radius: 99px; transition: all .18s;
+  border: 1px solid rgba(96,165,250,.4); background: transparent;
+}
+.fl-dot.done::after { background: rgba(52,211,153,.55); border-color: rgba(52,211,153,.6); }
+.fl-dot.on::after { background: var(--green); border-color: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.18); transform: translate(-50%, -50%) scale(1.15); }
 
 /* ---------- papan graf (solo) ---------- */
 .fl-board { position: relative; overflow-x: auto; }
@@ -741,7 +747,7 @@ ul.clean li { margin: .4em 0; }
 .sq-wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-top: 4px; align-items: start; }
 .sq-graph { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); min-width: 0; }
 .sq-svg { display: block; width: 100%; height: auto; }
-.sq-lane { font-size: 10px; fill: #5b6b83; font-family: var(--mono); }
+.sq-lane { font-size: 10px; fill: #8b9ab3; font-family: var(--mono); }
 .sq-e { stroke: #34d399; stroke-opacity: .45; stroke-width: 2; fill: none; opacity: 0; transition: opacity .35s ease; }
 .sq-e.on { opacity: 1; }
 .sq-n { opacity: 0; transition: opacity .35s ease, transform .35s ease; }
@@ -841,13 +847,13 @@ ul.clean li { margin: .4em 0; }
 .st-entry.on { opacity: 1; max-height: 60px; }
 .st-entry-top { font-family: var(--mono); font-size: 12px; color: #93c5fd; }
 .st-entry-sub { font-size: 11.5px; color: #8b9ab3; margin-top: 2px; }
-.st-none { font-size: 11.5px; color: #6b7a90; font-style: italic; transition: opacity .3s ease; }
+.st-none { font-size: 11.5px; color: #8b9ab3; font-style: italic; transition: opacity .3s ease; }
 .st-none.hide { opacity: 0; }
 
 /* ---------- animasi git cherry-pick ---------- */
 .ch-board { border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.02); margin-top: 4px; }
 .ch-svg { display: block; width: 100%; height: auto; }
-.ch-lane { font-family: var(--mono); font-size: 11px; fill: #5b6b83; }
+.ch-lane { font-family: var(--mono); font-size: 11px; fill: #8b9ab3; }
 .ch-e { fill: none; stroke: #34d399; stroke-opacity: .45; stroke-width: 2; }
 .ch-e.ch-copy { stroke: #a78bfa; stroke-dasharray: 6 5; stroke-opacity: 0; transition: stroke-opacity .3s ease; }
 .ch-e.ch-copy.on { stroke-opacity: .9; }
@@ -904,4 +910,45 @@ ul.clean li { margin: .4em 0; }
 @keyframes backFlash {
   0% { box-shadow: 0 0 0 0 rgba(167,139,250,.55); }
   100% { box-shadow: 0 0 0 18px rgba(167,139,250,0); }
+}
+
+/* =============================================================
+   Aksesibilitas: fokus keyboard, target sentuh, kurangi gerak
+   ============================================================= */
+/* Cincin fokus yang selalu kelihatan saat navigasi pakai keyboard */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.btn:focus-visible, .fl-btn:focus-visible, .fl-dot:focus-visible,
+.tabs button:focus-visible, .map-card:focus-visible, .back-btn:focus-visible,
+.reflog button:focus-visible, #reflogList button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(52,211,153,.15);
+}
+/* Input tetap pakai cincin sendiri (sudah ada di .search:focus / .chk-row) */
+input:focus-visible, textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+
+/* Layar sentuh: tombol kecil dinaikkan ke 40px supaya nyaman dipencet */
+@media (pointer: coarse) {
+  .btn.tiny { min-height: 40px; padding: 10px 13px; font-size: 12.5px; }
+  .fl-btn { min-height: 40px; }
+  .fl-dot { width: 34px; height: 34px; }
+  .fl-dot::after { width: 11px; height: 11px; }
+  .fl-dots { gap: 6px; }
+  .back-btn { padding: 10px 16px; }
+}
+
+/* Hormati preferensi gerak minimal: matikan animasi dekoratif, sisakan perubahan instan */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:hover, .fl-btn:hover:not(:disabled), .back-btn:hover, .map-card:hover { transform: none !important; }
+  .fl-dot.on::after { transform: translate(-50%, -50%) scale(1.6) !important; }
 }
