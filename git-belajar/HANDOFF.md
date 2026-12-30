@@ -40,9 +40,27 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: auto-scroll baris aktif di papan tim (Workflow · tim)
-- `js/flow.js`: fungsi baru `teamKeepInView(wrap, el)` (di atas `renderFlowTeam`),
-  dipanggil di akhir `draw(k)`.
+### Sesi ini: auto-scroll sopan untuk animasi (solo + papan tim)
+- `js/flow.js`: `teamKeepInView` -> **`flKeepInView(scope, el)`** (generik, dipakai dua
+  animasi): papan tim `draw(k)` -> `flKeepInView(wrap, cur)`; DAG solo `draw(k)` ->
+  `flKeepInView(board, caption)` (caption = judul + penjelasan + perintah, bagian yang
+  paling sering keluar layar di ponsel).
+- **Guard gulir manual** (`installScrollGuard`, dipasang sekali lewat
+  `window.__flScrollGuard`): listener `wheel`, `touchmove`, dan `keydown`
+  (panah/PageUp/PageDown/Home/End) mengisi `flAutoScrollMuteUntil = Date.now() + 6000`;
+  `flKeepInView` langsung `return` selama 6 detik itu, jadi auto-scroll tidak berebut
+  dengan gulir pengguna.
+- Verifikasi (probe iframe, Chrome headless):
+  **Solo** 414x560 (caption langkah 11 = 276px tinggi): `scrollY 707 -> 766`, caption
+  `top 264 bottom 540` terlihat; setelah `wheel`, klik langkah 11 -> `scrollY` tetap 707.
+  Pada 414x800 caption memang selalu muat (maks bottom 609) -> tidak ada gulir, tidak goyang.
+  **Papan tim** 1200x760: langkah 10 -> `scrollY 1110 -> 1162`, baris aman (`682-740`);
+  langkah 1 -> `1098` (`151-209`); setelah `wheel` -> tidak menggulir.
+  `node --check js/flow.js` OK, `tests/run.sh` 28/28.
+
+### Sesi sebelumnya: auto-scroll baris aktif di papan tim (Workflow · tim)
+- `js/flow.js`: fungsi `teamKeepInView(wrap, el)` (kini sudah digeneralisasi jadi
+  `flKeepInView`), dipanggil di akhir `draw(k)`.
 - Aturan: **hanya** menggulir kalau (a) papan `.pr-board` sedang terlihat di viewport
   (kalau `b.bottom < 0 || b.top > view` → tidak mengganggu), dan (b) baris aktif
   keluar dari area aman (di bawah topbar + subnav sticky + 28px, atau lewat dari
@@ -384,7 +402,8 @@ tanpa error. Karena itu fungsi panel di-rename: `renderExplainQuiz`,
 - Perluas cakupan `explainFor` / `explainQuizFor` (mis. `git push --force-with-lease`,
   `git bisect run`, `git submodule update`).
 - `?auto=` varian untuk reflog/tag/worktree/submodule (belum semua ada).
-- Auto-scroll papan tim → **selesai** (lihat sesi ini).
-- Ide berikut: auto-scroll serupa untuk `renderFlowSolo` (DAG 11 langkah di tab
-  Workflow) bila node aktif keluar layar di ponsel; hentikan gulir otomatis kalau
-  pengguna baru saja menggulir manual (deteksi `wheel`/`touchmove`).
+- Auto-scroll papan tim + DAG solo + guard gulir manual → **selesai** (lihat sesi ini).
+- Ide berikut: tombol "Putar" ikut berhenti setelah gulir manual (sekarang baru
+  auto-scroll-nya yang diam); animasi `renderFlowDuel`, `renderFlowConflict`,
+  `renderFlowSquash`, `renderFlowBisect`, `renderFlowStash`, `renderFlowCherry`
+  belum punya auto-scroll.

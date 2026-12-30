@@ -344,6 +344,7 @@
       caption.classList.remove('fl-pop');
       void caption.offsetWidth;
       caption.classList.add('fl-pop');
+      flKeepInView(board, caption);
     }
 
     mountPlayer(controls, { count: SOLO.length, interval: 3200, onShow: draw, param: 'flow' });
@@ -430,12 +431,27 @@
     },
   ];
 
-  /* Gulirkan halaman secukupnya agar baris aktif papan tim terlihat.
-     Dilewati kalau papannya sendiri sedang di luar layar (mis. animasi lain). */
-  function teamKeepInView(wrap, el) {
-    if (!el) return;
+  /* ---- auto-scroll yang sopan ----
+     Kalau pengguna baru saja menggulir sendiri (wheel / sentuh / tombol panah),
+     auto-scroll diistirahatkan 6 detik supaya tidak berebut gulir. */
+  let flAutoScrollMuteUntil = 0;
+  (function installScrollGuard() {
+    if (window.__flScrollGuard) return;
+    window.__flScrollGuard = true;
+    const mute = () => { flAutoScrollMuteUntil = Date.now() + 6000; };
+    window.addEventListener('wheel', mute, { passive: true });
+    window.addEventListener('touchmove', mute, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) mute();
+    });
+  })();
+
+  /* Gulirkan halaman secukupnya agar `el` terlihat.
+     Dilewati kalau `scope` (papan animasinya) sendiri sedang di luar layar. */
+  function flKeepInView(scope, el) {
+    if (!el || Date.now() < flAutoScrollMuteUntil) return;
     const view = window.innerHeight;
-    const b = wrap.getBoundingClientRect();
+    const b = scope.getBoundingClientRect();
     if (b.bottom < 0 || b.top > view) return;
     const nav = Array.from(document.querySelectorAll('.subnav'))
       .find((n) => n.getBoundingClientRect().height > 0);
@@ -515,7 +531,7 @@
       caption.classList.remove('fl-pop');
       void caption.offsetWidth;
       caption.classList.add('fl-pop');
-      teamKeepInView(wrap, cur);
+      flKeepInView(wrap, cur);
     }
 
     const player = mountPlayer(controls, { count: TEAM.length, interval: 3000, onShow: draw, param: 'flowteam' });
