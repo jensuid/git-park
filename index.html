@@ -3,36 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Panduan interaktif belajar Git & GitHub: konsep, simulator terminal, alur kerja tim, cheatsheet, dan kuis — 100% di browser.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#070a11">
 <title>Belajar Git &amp; GitHub — Panduan Interaktif</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2334d399'/%3E%3Cg fill='none' stroke='%2306131c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='8' r='2.4'/%3E%3Ccircle cx='10' cy='24' r='2.4'/%3E%3Ccircle cx='22' cy='12' r='2.4'/%3E%3Cpath d='M10 10.4v11.2M22 14.4v1.6c0 3-2.4 4.4-5 4.4h-7'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main">Langsung ke konten</a>
+<div class="read-bar" id="readBar" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo">⑂</div>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6.5" cy="5" r="2.1"/><circle cx="6.5" cy="19" r="2.1"/><circle cx="17.5" cy="9" r="2.1"/>
+        <path d="M6.5 7.1v9.8"/><path d="M17.5 11.1v1.2c0 3-2.4 4.6-5.2 4.6H6.5"/>
+      </svg>
+    </div>
     <div class="brand-text">
       <h1>Belajar Git &amp; GitHub</h1>
       <p>Panduan interaktif — pahami konsep, lalu langsung praktik di simulator</p>
     </div>
   </div>
-  <nav class="tabs" id="tabs">
-    <button data-tab="konsep" class="active">1 · Konsep</button>
-    <button data-tab="simulator">2 · Simulator</button>
-    <button data-tab="github">3 · GitHub</button>
-    <button data-tab="workflow">4 · Workflow</button>
-    <button data-tab="cheatsheet">5 · Cheatsheet</button>
-    <button data-tab="kuis">6 · Kuis</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Bagian utama">
+    <button data-tab="konsep" class="active" role="tab" aria-selected="true" aria-controls="konsep"><span class="t-n">1</span>Konsep</button>
+    <button data-tab="simulator" role="tab" aria-selected="false" aria-controls="simulator"><span class="t-n">2</span>Simulator</button>
+    <button data-tab="github" role="tab" aria-selected="false" aria-controls="github"><span class="t-n">3</span>GitHub</button>
+    <button data-tab="workflow" role="tab" aria-selected="false" aria-controls="workflow"><span class="t-n">4</span>Workflow</button>
+    <button data-tab="cheatsheet" role="tab" aria-selected="false" aria-controls="cheatsheet"><span class="t-n">5</span>Cheatsheet</button>
+    <button data-tab="kuis" role="tab" aria-selected="false" aria-controls="kuis"><span class="t-n">6</span>Kuis</button>
   </nav>
   <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false" title="Ganti tema terang / gelap">☀️ Terang</button>
 </header>
 
-<main>
+<main id="main">
 
 <!-- ============================= 1. KONSEP ============================= -->
-<section class="tab-page active" id="konsep">
+<section class="tab-page active" id="konsep" role="tabpanel">
 
   <div class="hero-card">
+    <div class="hero-kicker">Mulai di sini</div>
     <h2>Git itu apa?</h2>
     <p class="lead">
       Git adalah <b>mesin pencatat riwayat</b> untuk koding di komputer kamu. Ia menyimpan <i>snapshot</i>
@@ -248,11 +260,16 @@ git config --global init.defaultBranch main</code></div>
   <div class="sim">
     <div class="sim-left">
       <div class="term" id="term">
-        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">~/proyek — git simulator</span></div>
-        <div class="term-out" id="termOut"></div>
+        <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">~/proyek — git simulator</span>
+          <span class="term-actions">
+            <button class="term-act" id="termHelp" type="button" title="Lihat daftar perintah yang didukung">help</button>
+            <button class="term-act" id="termClear" type="button" title="Bersihkan layar (Ctrl+L)">bersihkan</button>
+          </span>
+        </div>
+        <div class="term-out" id="termOut" role="log" aria-live="polite" aria-label="Keluaran terminal"></div>
         <div class="term-input-row">
           <span class="prompt">~/proyek&nbsp;$</span>
-          <input id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik: git init">
+          <input id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik: git init" aria-label="Ketik perintah Git">
         </div>
       </div>
       <div class="explain" id="explainBox">
@@ -260,6 +277,7 @@ git config --global init.defaultBranch main</code></div>
         <div class="explain-body" id="explainText">Jalankan satu perintah — penjelasan singkatnya muncul di sini.</div>
       </div>
       <div class="back-anim" id="backAnim" hidden></div>
+      <div class="quick-head">Perintah cepat <span>klik untuk menaruh di input</span></div>
       <div class="quick-cmds" id="quickCmds"></div>
     </div>
 
@@ -286,7 +304,9 @@ git config --global init.defaultBranch main</code></div>
 
       <div class="panel">
         <h3>Misi Terpandu <span class="counter" id="missionCounter"></span></h3>
-        <div id="missions" class="missions"></div>
+        <div class="mission-bar" aria-hidden="true"><i id="missionBar"></i></div>
+        <div id="missions" class="missions collapsed"></div>
+        <button class="mission-toggle" id="missionToggle" type="button" aria-expanded="false"></button>
         <div class="mission-ever-note" id="missionEver" hidden></div>
       </div>
     </div>
@@ -294,8 +314,9 @@ git config --global init.defaultBranch main</code></div>
 </section>
 
 <!-- ============================= 3. GITHUB ============================= -->
-<section class="tab-page" id="github">
+<section class="tab-page" id="github" role="tabpanel">
   <div class="hero-card">
+    <div class="hero-kicker">Kolaborasi</div>
     <h2>Dari komputer kamu ke GitHub</h2>
     <p class="lead">Di sini Git bertemu kolaborasi: satu repo di GitHub, banyak orang mengerjakan bersamaan.</p>
   </div>
@@ -434,8 +455,9 @@ refactor: pindahkan logika harga ke utils</code></pre>
 </section>
 
 <!-- ============================= 4. CHEATSHEET ============================= -->
-<section class="tab-page" id="workflow">
+<section class="tab-page" id="workflow" role="tabpanel">
   <div class="hero-card">
+    <div class="hero-kicker">Alur kerja nyata</div>
     <h2>Workflow kerja nyata — solo &amp; tim</h2>
     <p class="lead">Tahu perintahnya belum cukup. Yang bikin kerja rapi adalah <b>urutan</b> yang kamu pakai setiap hari. Pilih peranmu di bawah: aturan dan ritmenya berbeda.</p>
     <div class="seg" id="wfSeg">
@@ -715,21 +737,32 @@ git push --force-with-lease</code></div>
   </div>
 </section>
 
-<section class="tab-page" id="cheatsheet">
+<section class="tab-page" id="cheatsheet" role="tabpanel">
   <div class="hero-card">
+    <div class="hero-kicker">Referensi cepat</div>
     <h2>Cheatsheet</h2>
     <p class="lead">Klik baris untuk menyalin perintahnya. Kolom kanan = kapan dipakai.</p>
-    <input id="cheatSearch" class="search" placeholder="cari perintah… (mis. merge, undo, branch)">
+  </div>
+  <div class="cheat-tools" id="cheatTools">
+    <div class="cheat-search-row">
+      <span class="search-ico" aria-hidden="true">⌕</span>
+      <input id="cheatSearch" class="search" type="search" placeholder="Cari perintah… (mis. merge, undo, branch)" aria-label="Cari perintah" autocomplete="off" spellcheck="false">
+      <span class="cheat-count" id="cheatCount" aria-live="polite"></span>
+    </div>
+    <div class="cheat-cats" id="cheatCats" role="group" aria-label="Filter kategori"></div>
   </div>
   <div id="cheatList" class="cheat-list"></div>
 </section>
 
 <!-- ============================= 5. KUIS ============================= -->
-<section class="tab-page" id="kuis">
+<section class="tab-page" id="kuis" role="tabpanel">
   <div class="hero-card">
+    <div class="hero-kicker">Uji pemahaman</div>
     <h2>Kuis pemahaman</h2>
     <p class="lead">10 soal. Pilih jawabanmu — langsung dapat penjelasan.</p>
-    <div id="quizScore" class="quiz-score"></div>
+    <div id="quizScore" class="quiz-score" aria-live="polite"></div>
+    <div class="quiz-progress" aria-hidden="true"><i id="quizBar"></i></div>
+    <div class="quiz-summary" id="quizSummary" aria-live="polite"></div>
   </div>
   <div id="quizList" class="quiz-list"></div>
   <div class="nav-next">
@@ -743,8 +776,8 @@ git push --force-with-lease</code></div>
 
 <!-- modal rebase interaktif -->
 <div class="modal" id="rebaseModal">
-  <div class="modal-card">
-    <h3>git rebase -i — pilih aksi tiap commit</h3>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rebaseTitle" tabindex="-1">
+    <h3 id="rebaseTitle">git rebase -i — pilih aksi tiap commit</h3>
     <p class="small">Urutan dari atas = commit paling lama. <b>pick</b> = pakai apa adanya, <b>squash</b> = gabungkan ke commit di atasnya, <b>reword</b> = ganti pesan, <b>drop</b> = buang commit.</p>
     <div id="rebaseRows" class="rebase-rows"></div>
     <div class="modal-actions">
@@ -754,9 +787,12 @@ git push --force-with-lease</code></div>
   </div>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <footer class="foot">
-  Simulator ini berjalan 100% di browser kamu — tidak ada koneksi ke server.
-  Perintah yang dipakai sama seperti Git versi asli, jadi bisa langsung kamu pindahkan ke terminal.
+  <div class="foot-mark" aria-hidden="true">⑂</div>
+  <p>Simulator ini berjalan 100% di browser kamu — tidak ada koneksi ke server.
+  Perintah yang dipakai sama seperti Git versi asli, jadi bisa langsung kamu pindahkan ke terminal.</p>
 </footer>
 
 <script src="js/engine.js"></script>

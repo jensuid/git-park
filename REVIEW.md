@@ -106,3 +106,40 @@ Tanggal: sesi review terakhir. Cakupan: `index.html`, `style.css`, `js/app.js`, 
 | 3 | Blok "Persiapan awal & membaca riwayat" + glosarium | Tinggi | Kecil |
 | 4 | `prefers-reduced-motion`, `:focus-visible`, target sentuh | Sedang | Kecil |
 | 5 | Sub-nav sticky + keseimbangan layout simulator | Sedang | Sedang |
+
+---
+
+## 3. Review & perbaikan UI/UX v2 (31 Des 2026)
+
+Cakupan: seluruh 6 tab, dua tema (terang/gelap), desktop 1440px + ponsel, alur baca panjang, simulator, cheatsheet, kuis, modal.
+
+| Aspek | Sebelum | Sesudah |
+|---|---|---|
+| Kenyamanan baca lama | 8 / 10 | 9 / 10 |
+| Konsistensi visual | 8,5 / 10 | 9 / 10 |
+| Navigasi & orientasi | 7,5 / 10 | 9 / 10 |
+| Simulator & interaksi | 8 / 10 | 9 / 10 |
+| Aksesibilitas | 7 / 10 | 9 / 10 |
+
+### Temuan & perbaikan
+
+| Area | Masalah | Perbaikan |
+|---|---|---|
+| Topbar ponsel | Brand + tab (2 baris) + tombol tema = 3 baris, ~200px tinggi sticky | Brand + tema satu baris, tab satu baris bisa digeser (scroll-snap); tinggi topbar turun ~½ |
+| Sub-nav | Label terpotong di tengah kata; pil aktif salah saat panel tim Workflow tersembunyi (judul `display:none` dianggap di atas layar); pil aktif bisa di luar layar | Label dipotong di batas kata (21 char) + `title` penuh; judul tersembunyi diabaikan; pil aktif otomatis digeser ke tengah; item pertama "Pengantar" |
+| Auto-scroll saat buka tab | Animasi pertama memanggil `flKeepInView` → halaman melompat 49px saat tab dibuka | Render pertama tidak menggulir; auto-scroll hanya saat pengguna pindah langkah/putar |
+| Blok kode di tema terang | Kotak hitam pekat di tengah halaman terang (kontras mata saat baca lama) | Blok kode jadi permukaan kertas lembut (#eef2f8, teks hijau tua); terminal, graf, dan kartu animasi tetap gelap |
+| Input di tema terang | `.search`, input checker, select rebase masih gelap | Di-override terang; placeholder & ikon pencarian ikut |
+| Tabel di ponsel | Kolom ke-2 disembunyikan (`display:none`) — justru kolom penjelasan yang hilang | Tabel dibungkus `.tbl-wrap` yang bisa digeser horizontal; semua kolom tetap ada |
+| Misi simulator | 19 misi tampil semua → kolom kanan sangat panjang | Ringkas: hanya misi aktif yang tampil + bilah progres + tombol "Lihat semua misi (19)"; status buka/tutup bertahan saat refresh |
+| Cheatsheet | Pencarian hilang saat scroll; tanpa filter kategori; tanpa umpan balik salin yang jelas; baris `div` tidak bisa diakses keyboard | Bar sticky (cari + jumlah hasil + chip kategori); baris jadi `<button>`; label "salin" muncul saat hover/fokus; toast "Perintah disalin"; tombol `/` fokus ke pencarian; empty state + reset |
+| Terminal | Tanpa riwayat perintah; tidak ada tombol bantuan/bersihkan | Riwayat ↑/↓ (draft dipulihkan), Ctrl/⌘+L bersihkan, tombol `help` & `bersihkan` di bilah terminal |
+| Kuis | Tanpa penanda opsi & progres | Badge A/B/C/D, bilah progres, ringkasan skor + pesan saat 10 soal selesai |
+| Modal rebase | Tanpa `role="dialog"`, Esc, focus trap, fokus awal | `role="dialog" aria-modal`, Esc & klik latar = batal, Tab terkurung, fokus kembali ke pemicu |
+| Tab & keyboard | `role` tablist tidak ada; navigasi panah tidak ada | `role="tablist"/"tab"`, `aria-selected`, panah kiri/kanan/Home/End |
+| Lain-lain | Tanpa skip-link, tanpa bilah progres baca, footer menempel di tengah halaman pendek | Skip-link, bilah progres baca 2px, `min-height` main, favicon SVG inline, meta description/theme-color, dukungan `?theme=light|dark` |
+
+### Sisa ide (belum dikerjakan)
+- Impor JSON progres (kebalikan ekspor) untuk pindah perangkat.
+- Mode "fokus"/fonte lebih besar untuk pengguna low-vision.
+- Tes otomatis untuk interaksi UI baru (filter cheatsheet, riwayat terminal, toggle misi).

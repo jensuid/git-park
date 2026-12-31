@@ -1,6 +1,6 @@
 # Handoff — Proyek "Belajar Git & GitHub" (git-belajar)
 
-Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheatsheet, akurasi materi)**.
+Terakhir diperbarui: sesi **penyegaran UI/UX v2** (topbar mobile, sub-nav, cheatsheet, simulator, kuis, aksesibilitas).
 
 ## Lokasi & cara jalan
 - Folder: `/Volumes/JensData/Jensu-Projects/Tools/git-park/` (aplikasi sekarang di **akar repo**,
@@ -41,7 +41,60 @@ Terakhir diperbarui: sesi **perbaikan paket 1–2 hasil review (engine ↔ cheat
 
 ## Fitur terakhir (sudah selesai & terverifikasi di browser)
 
-### Sesi ini: satu sumber — app di akar repo, Pages dari `/`
+### Sesi ini: penyegaran UI/UX v2 (31 Des 2026)
+
+Rangkuman lengkap ada di `REVIEW.md` §3. Yang berubah:
+
+- **`index.html`**: skip-link + `#readBar`; logo SVG inline; tab dengan nomor
+  (`role="tablist"/"tab"`, `aria-selected`, `aria-controls`), section `role="tabpanel"`;
+  hero-kicker di 5 hero-card; cheatsheet: `#cheatSearch` pindah ke `.cheat-tools` sticky
+  (search + `#cheatCount` + `#cheatCats`); simulator: tombol `#termHelp`/`#termClear` di
+  `.term-bar`, `.quick-head`, `#missionBar` + `#missionToggle`, `#termIn` `aria-label`,
+  `#termOut` `role="log"`; kuis: `#quizBar` + `#quizSummary`; modal `role="dialog"
+  aria-modal aria-labelledby tabindex="-1"`; `#toast`; footer `.foot-mark`; meta
+  description/theme-color/favicon SVG data-URI.
+- **`js/app.js`**:
+  - tema: `?theme=light|dark` (dev helper), listener `prefers-color-scheme` kalau belum
+    ada pilihan tersimpan; `systemTheme()`.
+  - tab: `aria-selected` di `showTab`, navigasi panah kiri/kanan/Home/End; bilah progres
+    baca (`updateReadBar` rAF).
+  - sub-nav: ikut menyertakan `.hero-card h2` (label "Pengantar"), `shortLabel()` potong
+    di batas kata (21 char) + `title`, auto-scroll pil aktif ke tengah, **judul di panel
+    tersembunyi diabaikan** (`offsetParent !== null`) — bug pil aktif "Tabel pilihan
+    cepat" saat tab Workflow dibuka sudah hilang; `spy(true)` sinkron dipanggil di
+    `showTab` & toggle segmen; `--topbar-h` di-set di `syncSubNavTop()`.
+  - tabel: semua `.tbl` dibungkus `.tbl-wrap` (scroll horizontal di ponsel; kolom ke-2
+    tidak lagi disembunyikan).
+  - terminal: riwayat ↑/↓ (draft dipulihkan), Ctrl/⌘+L bersihkan, tombol `help`/`bersihkan`.
+  - misi: ringkas default (`#missions.collapsed` → hanya `.mission.current`), bilah
+    progres, tombol "Lihat semua misi (N) ▾"/"Ringkas ▴"; state `missionsExpanded`.
+  - cheatsheet: `renderCheatCats()`, filter `cheatCat`, hitungan `#cheatCount`, baris jadi
+    `<button>` + `.cheat-copy`, `copyText()` dengan fallback `execCommand`, `showToast()`,
+    empty state `#cheatReset`, pintasan `/`.
+  - kuis: `updateQuizProgress()` → `#quizBar` + `#quizSummary` (pesan akhir sesuai skor).
+  - modal rebase: `closeRebaseModal()`, Esc/klik latar = batal, Tab terkurung, fokus
+    awal & kembali ke pemicu.
+- **`js/flow.js`**: `mountPlayer.show(k, initial)` — render pertama tidak memanggil
+  `flKeepInView` (halaman tidak melompat saat tab dibuka); `renderFlowTeam` pakai
+  `firstDraw` untuk hal yang sama.
+- **`style.css`**: blok baru di akhir file "PENYEGARAN UI/UX (v2)" (token warna gelap &
+  terang diperbarui di awal file): tipografi 16px/1.68, latar berlapis + titik halus,
+  scrollbar tipis, topbar kaca + tab pill bernomor, hero glow + kicker, `.sec-title`
+  penanda gradien, kartu gradien + shadow token, blok kode terang jadi kertas lembut
+  (#eef2f8), input terang di tema terang, sub-nav, terminal focus-within, panel/misi,
+  cheatsheet sticky + chip kategori + toast, kuis badge A–D + progress, modal, footer,
+  override `html[data-theme="light"]` untuk semua komponen baru, responsif ≤860px/≤520px
+  (topbar 2 baris, tab scroll-snap, tabel min-width 560 di wrapper, chip kategori
+  wrap di desktop / geser di ponsel), `@media (pointer: coarse)`.
+- **Verifikasi**: `node --check` 4 file JS OK; `tests/run.sh` → explain **64/64**,
+  skenario **12/12**; probe DOM (iframe) untuk tab role, sub-nav aktif "Pengantar"
+  `scrollY 0`, cheatsheet (78 perintah, 12 chip, filter "Membatalkan (undo)" → 16,
+  salin → `.copied` + toast, empty state + reset), misi (0/19, 1 terlihat → toggle 19),
+  riwayat terminal, kuis (bar 10%, "9 soal lagi."), tema; screenshot 1440 terang/gelap
+  + 500px.
+- **Catatan**: `_probe.html` sementara sudah dihapus. Perubahan **belum di-commit**.
+
+### Sesi sebelumnya: satu sumber — app di akar repo, Pages dari `/`
 
 - Repo `jensuid/git-park` dijadikan **publik**; repo kembar `jensuid/git-belajar` dihapus.
   (Alasan: plan free menolak Pages untuk repo private — HTTP 422.)

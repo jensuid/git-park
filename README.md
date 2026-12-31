@@ -26,11 +26,11 @@ python3 -m http.server 8777
 | Tab | Isi |
 |---|---|
 | **1 · Konsep** | Mental model 4 area (Working Dir → Staging → Repo → Remote) dengan animasi file berpindah, siklus status file, catatan "commit = snapshot". **🎬 duel Merge vs Rebase** (dua graf berdampingan, 5 langkah, tombol Putar), **🗺 peta cepat animasi → simulator** (11 kartu, klik langsung mencoba skenarionya) dan tombol **↖ balik ke animasi** di simulator, **🎬 animasi `git bisect`** (8 commit, 3 tes, pelakunya ditandai), **🎬 `git stash`** (perubahan masuk "laci", working directory bersih, lalu `stash pop`) dan **🎬 `git cherry-pick`** (satu commit disalin ke main dengan hash baru) |
-| **2 · Simulator** | Terminal Git *sungguhan* di browser: `init, status, add, commit, log, diff, branch, switch, merge (fast-forward + 3-way + konflik), rebase (termasuk -i / squash / --continue / --abort), merge --squash, commit --amend, cherry-pick (dengan --continue/--abort), bisect (start/bad/good/reset), worktree (add -b / list / remove), submodule (add / status / update --init), tag (ringan / -a -m / -d / push --tags / checkout <tag>), blame, shell `cd` antar-worktree, restore, reset, revert, stash, remote, push, pull, clone, reflog`. Dilengkapi graf commit (DAG) animatif, panel isi repo, panel **Reflog** (klik satu baris → perintah `git reset --hard <id>` langsung disiapkan di input), panel **Apa yang terjadi?** (penjelasan 1–2 kalimat tiap perintah), `.gitignore` ikut disimulasikan (`git add` melewati file yang diabaikan, `git status --ignored`, `git check-ignore`, `git clean -fdx` / `-fdX`, `git check-ignore -v`, riwayat `.gitignore` di panel Isi Repo), plus **mini-kuis** tebak-dulu untuk perintah penting (merge, rebase, reset, revert, cherry-pick, switch, push, stash, tag) — pilih 2 kemungkinan, langsung dapat koreksi + penjelasannya, dan 19 misi terpandu yang tercentang otomatis. |
+| **2 · Simulator** | Terminal Git *sungguhan* di browser: `init, status, add, commit, log, diff, branch, switch, merge (fast-forward + 3-way + konflik), rebase (termasuk -i / squash / --continue / --abort), merge --squash, commit --amend, cherry-pick (dengan --continue/--abort), bisect (start/bad/good/reset), worktree (add -b / list / remove), submodule (add / status / update --init), tag (ringan / -a -m / -d / push --tags / checkout <tag>), blame, shell `cd` antar-worktree, restore, reset, revert, stash, remote, push, pull, clone, reflog`. Dilengkapi **riwayat perintah** (↑/↓, Ctrl/⌘+L bersihkan, tombol `help` & `bersihkan`), graf commit (DAG) animatif, panel isi repo, panel **Reflog** (klik satu baris → perintah `git reset --hard <id>` langsung disiapkan di input), panel **Apa yang terjadi?** (penjelasan 1–2 kalimat tiap perintah), `.gitignore` ikut disimulasikan (`git add` melewati file yang diabaikan, `git status --ignored`, `git check-ignore`, `git clean -fdx` / `-fdX`, `git check-ignore -v`, riwayat `.gitignore` di panel Isi Repo), plus **mini-kuis** tebak-dulu untuk perintah penting (merge, rebase, reset, revert, cherry-pick, switch, push, stash, tag) — pilih 2 kemungkinan, langsung dapat koreksi + penjelasannya, dan 19 misi terpandu yang tercentang otomatis dengan bilah progres (tampilan ringkas: misi aktif saja, tombol "Lihat semua misi"). |
 | **3 · GitHub** | Alur kerja nyata (feature branch → PR → merge) dengan animasi 7 langkah, cara konek repo + autentikasi (token / SSH / gh CLI), PR, review, fork, issue, .gitignore, conventional commits. Plus **🎬 animasi `git rebase -i`** (3 commit → 1: daftar `pick`/`squash` bergerak, commit lama jadi bayangan). |
 | **4 · Workflow** | Panduan kerja nyata: **🎬 animasi solo** (11 langkah: branch → commit → push → rebase → merge ff → tag) dan **🎬 animasi tim** (10 langkah satu Pull Request, papan 💻 laptop vs ☁️ GitHub) + **🎬 animasi konflik merge** (5 langkah: dua versi baris sama → penanda `<<<<<<<` → file bersih → merge commit) dengan tombol Putar, penjelasan "kenapa", dan perintahnya; plus **solo developer** (ritme harian 6 langkah, aturan do/don't) dan **team developer** (pilih strategi Trunk-based / GitHub Flow / Git Flow, aturan protected main, alur PR 10 langkah, konvensi nama branch & Conventional Commits, checklist code review, rilis & hotfix, penanganan konflik) + pemeriksa penamaan branch/commit. |
-| **5 · Cheatsheet** | ±35 perintah, bisa dicari dan diklik untuk menyalin. |
-| **6 · Kuis** | 10 soal pilihan ganda dengan penjelasan langsung. |
+| **5 · Cheatsheet** | 78 perintah, bisa dicari, difilter per kategori (chip), dan diklik untuk menyalin (dengan toast konfirmasi). Tekan `/` untuk fokus ke kotak cari. Bar pencarian menempel saat scroll. |
+| **6 · Kuis** | 10 soal pilihan ganda dengan penanda opsi A–D, bilah progres, penjelasan langsung, dan ringkasan skor saat selesai. |
 
 ## Perintah simulator
 
@@ -123,8 +123,10 @@ Keluar kode 1 kalau ada kasus gagal, kode 2 kalau Chrome tidak ada.
 
 Tombol di kanan atas (`☀️ Terang` / `🌙 Gelap`) mengganti tema dan menyimpannya di
 `localStorage` bersama progres lain (`progress.theme`). Kalau belum pernah dipilih, tema
-mengikuti preferensi sistem (`prefers-color-scheme`). Panel yang sengaja tetap gelap di
-tema terang: terminal simulator, grafik commit, kartu animasi, dan blok kode.
+mengikuti preferensi sistem (`prefers-color-scheme`) dan ikut berubah bila preferensi
+sistem berubah. Untuk pengujian, tambahkan `?theme=light` atau `?theme=dark` di URL.
+Panel yang sengaja tetap gelap di tema terang: terminal simulator, grafik commit, dan
+kartu animasi. Blok kode mengikuti tema (permukaan kertas lembut di tema terang).
 
 Tab **Kuis** punya tombol **⬇ ekspor progres (JSON)** — mengunduh `git-belajar-progres.json`
 berisi tab terakhir, jawaban kuis, skor mini-kuis per topik, dan misi yang pernah selesai.
@@ -132,16 +134,25 @@ berisi tab terakhir, jawaban kuis, skor mini-kuis per topik, dan misi yang perna
 ## Navigasi
 
 - Tab panjang (Konsep, GitHub, Workflow) punya **sub-nav sticky** yang dibuat otomatis dari
-  judul bagian: klik pil untuk lompat, pil aktif mengikuti posisi scroll.
+  judul bagian: klik pil untuk lompat, pil aktif mengikuti posisi scroll dan otomatis digeser
+  ke tengah. Item pertama "Pengantar" mewakili hero. Tab bisa dinavigasi dengan panah
+  kiri/kanan (Home/End).
+- Bilah **progres baca** tipis di atas layar menunjukkan posisi di halaman panjang.
 - Di simulator, kolom terminal menempel saat panel kanan di-scroll (desktop >= 1000px).
+- Di ponsel, topbar diringkas jadi 2 baris: brand + tombol tema, lalu tab yang bisa digeser.
+- Tabel lebar bisa digeser horizontal di ponsel — kolom penjelasan tidak disembunyikan.
 
 ## Aksesibilitas
 
+- Skip-link "Langsung ke konten", `role="tablist"/"tab"` + `aria-selected`, dan modal
+  rebase dengan `role="dialog"`, Esc, serta focus trap.
 - Menghormati `prefers-reduced-motion` (animasi & transisi dimatikan).
 - Cincin fokus keyboard terlihat di semua tombol, tab, dan kartu.
 - Target sentuh: titik langkah 24×24 (34×34 di layar sentuh), tombol kecil minimal
   32px (40px di layar sentuh).
-- Kontras teks redup memenuhi WCAG AA.
+- Kontras teks redup memenuhi WCAG AA di kedua tema.
+- Blok kode di tema terang memakai permukaan kertas lembut; terminal, graf, dan kartu
+  animasi sengaja tetap gelap.
 
 ## Akurasi & batasan simulator
 

@@ -52,6 +52,7 @@
 
   /* ---------- tema terang / gelap ---------- */
   const themeBtn = $('#themeBtn');
+  const themeParam = new URLSearchParams(location.search).get('theme');
   function applyTheme(theme) {
     const light = theme === 'light';
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
@@ -64,8 +65,17 @@
   function currentTheme() {
     return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   }
+  function systemTheme() {
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  }
   // tema tersimpan menang; kalau belum ada, ikut preferensi sistem
-  applyTheme(progress.theme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  applyTheme(themeParam === 'light' || themeParam === 'dark' ? themeParam : (progress.theme || systemTheme()));
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onSystem = (e) => { if (!progress.theme && !themeParam) applyTheme(e.matches ? 'light' : 'dark'); };
+    if (mq.addEventListener) mq.addEventListener('change', onSystem);
+    else if (mq.addListener) mq.addListener(onSystem);
+  }
   if (themeBtn) {
     themeBtn.addEventListener('click', () => {
       const next = currentTheme() === 'light' ? 'dark' : 'light';
@@ -87,10 +97,33 @@
   /* ---------------------------------------------------------
      1. TAB
   --------------------------------------------------------- */
+  /* ---------- bilah progres baca (tipis di atas) ---------- */
+  const readBar = $('#readBar');
+  let readTick = false;
+  function updateReadBar() {
+    readTick = false;
+    if (!readBar) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 60 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    readBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+  window.addEventListener('scroll', () => {
+    if (readTick) return;
+    readTick = true;
+    requestAnimationFrame(updateReadBar);
+  }, { passive: true });
+  window.addEventListener('resize', updateReadBar);
+
   function showTab(name) {
     $$('.tab-page').forEach((p) => p.classList.toggle('active', p.id === name));
-    $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $$('#tabs button').forEach((b) => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(updateReadBar, 60);
+    subNavs.forEach((s) => { if (s.tab.id === name) s.spy(true); });
     if (name === 'github' && window.flowEnsure) {
       setTimeout(() => window.flowEnsure('squash'), 0);
     }
@@ -107,26 +140,51 @@
     }
     if (progress.tab !== name) { progress.tab = name; saveProgress(); }
   }
-  $$('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  const tabBtns = $$('#tabs button');
+  tabBtns.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  // navigasi tab pakai panah kiri/kanan (pola WAI-ARIA tablist)
+  $('#tabs').addEventListener('keydown', (e) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const i = tabBtns.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    let next = i;
+    if (e.key === 'ArrowLeft') next = (i - 1 + tabBtns.length) % tabBtns.length;
+    if (e.key === 'ArrowRight') next = (i + 1) % tabBtns.length;
+    if (e.key === 'Home') next = 0;
+    if (e.key === 'End') next = tabBtns.length - 1;
+    tabBtns[next].focus();
+    showTab(tabBtns[next].dataset.tab);
+  });
 
   /* ---------- sub-navigasi sticky untuk tab yang panjang ---------- */
   const subNavs = [];
+  function shortLabel(raw, max) {
+    const clean = raw.replace(/[^\p{L}\p{N}\s&./-]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (clean.length <= max) return clean;
+    const cut = clean.slice(0, max);
+    const sp = cut.lastIndexOf(' ');
+    return (sp > 9 ? cut.slice(0, sp) : cut).replace(/[\s,;:.&-]+$/, '') + '…';
+  }
   function buildSubNavs() {
     const topbar = $('.topbar');
     $$('.tab-page').forEach((tab) => {
-      const heads = Array.from(tab.querySelectorAll('.sec-title'));
+      const heads = Array.from(tab.querySelectorAll('.hero-card h2, .sec-title'));
       if (heads.length < 5) return; // tab pendek tidak perlu
       const nav = document.createElement('nav');
       nav.className = 'subnav';
       nav.setAttribute('aria-label', 'Navigasi bagian halaman');
+      let lastActive = -1;
       heads.forEach((h, i) => {
         if (!h.id) h.id = `${tab.id}-sec-${i}`;
-        const label = h.textContent.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+        const isHero = !!h.closest('.hero-card');
+        const full = isHero ? 'Pengantar' : h.textContent.replace(/\s+/g, ' ').trim();
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'subnav-btn';
-        const short = label.length > 30 ? label.slice(0, 28).trim() + '…' : label;
-        b.textContent = short || `Bagian ${i + 1}`;
+        b.textContent = shortLabel(full, 21) || `Bagian ${i + 1}`;
+        b.title = full;
         b.dataset.target = h.id;
         b.addEventListener('click', () => {
           const navH = nav.offsetHeight;
@@ -139,17 +197,30 @@
       tab.insertBefore(nav, tab.firstElementChild);
       const btns = Array.from(nav.children);
       let ticking = false;
-      const spy = () => {
-        if (ticking) return;
+      const spy = (immediate) => {
+        if (ticking && !immediate) return;
         ticking = true;
-        requestAnimationFrame(() => {
+        const run = () => {
           ticking = false;
           if (!tab.classList.contains('active')) return;
           const line = topbar.offsetHeight + nav.offsetHeight + 40;
-          let cur = 0;
-          heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= line) cur = i; });
+          // abaikan judul di panel yang sedang tersembunyi (mis. panel tim saat mode solo)
+          const visible = [];
+          heads.forEach((h, i) => { if (h.offsetParent !== null) visible.push({ h, i }); });
+          let cur = visible.length ? visible[0].i : 0;
+          visible.forEach(({ h, i }) => { if (h.getBoundingClientRect().top <= line) cur = i; });
           btns.forEach((b, i) => b.classList.toggle('on', i === cur));
-        });
+          if (cur !== lastActive) {
+            lastActive = cur;
+            const btn = btns[cur];
+            if (btn) {
+              const left = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
+              const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+            }
+          }
+        };
+        if (immediate) run(); else requestAnimationFrame(run);
       };
       window.addEventListener('scroll', spy, { passive: true });
       spy();
@@ -158,12 +229,22 @@
   }
   function syncSubNavTop() {
     const h = $('.topbar').offsetHeight;
+    document.documentElement.style.setProperty('--topbar-h', `${h}px`);
     subNavs.forEach(({ nav }) => { nav.style.top = `${h}px`; });
   }
   buildSubNavs();
   syncSubNavTop();
   window.addEventListener('resize', syncSubNavTop);
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
+
+  // bungkus tabel dengan kontainer bisa-digeser (di ponsel kolom tidak disembunyikan)
+  $$('.tbl').forEach((t) => {
+    if (t.parentElement && t.parentElement.classList.contains('tbl-wrap')) return;
+    const w = document.createElement('div');
+    w.className = 'tbl-wrap';
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+  });
 
   /* ---------------------------------------------------------
      2. ANIMASI 4 AREA (KONSEP)
@@ -286,12 +367,45 @@
     if (sim.interactiveRequest) openRebaseModal();
   }
 
+  let histIdx = -1;
+  let histDraft = '';
   termIn.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const v = termIn.value;
-    termIn.value = '';
-    exec(v);
+    if (e.key === 'Enter') {
+      const v = termIn.value;
+      termIn.value = '';
+      histIdx = -1;
+      histDraft = '';
+      exec(v);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      if (!history.length) return;
+      e.preventDefault();
+      if (histIdx === -1) { histIdx = history.length; histDraft = termIn.value; }
+      if (histIdx > 0) histIdx--;
+      termIn.value = history[histIdx];
+      setTimeout(() => termIn.setSelectionRange(termIn.value.length, termIn.value.length), 0);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      if (histIdx === -1) return;
+      e.preventDefault();
+      if (histIdx < history.length - 1) { histIdx++; termIn.value = history[histIdx]; }
+      else { histIdx = -1; termIn.value = histDraft; }
+      setTimeout(() => termIn.setSelectionRange(termIn.value.length, termIn.value.length), 0);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      termOut.innerHTML = '';
+    }
   });
+
+  // tombol di bilah terminal
+  const termHelp = $('#termHelp');
+  const termClear = $('#termClear');
+  if (termHelp) termHelp.addEventListener('click', () => { exec('git help'); termIn.focus(); });
+  if (termClear) termClear.addEventListener('click', () => { termOut.innerHTML = ''; termIn.focus(); });
 
   // fokus otomatis saat masuk tab simulator
   document.querySelector('[data-tab="simulator"]').addEventListener('click', () => setTimeout(() => termIn.focus(), 200));
@@ -300,7 +414,9 @@
     'git log --oneline', 'git switch -c fitur', 'git merge fitur', 'git push', 'clear'];
   QUICK.forEach((c) => {
     const b = document.createElement('button');
+    b.type = 'button';
     b.textContent = c;
+    b.title = `Klik untuk menaruh "${c}" di kotak input`;
     b.addEventListener('click', () => { termIn.value = c; termIn.focus(); });
     $('#quickCmds').appendChild(b);
   });
@@ -837,10 +953,13 @@
     },
   ];
 
+  let missionsExpanded = false;
   function renderMissions() {
     const box = $('#missions');
     const doneCount = MISSIONS.filter((m) => m.check(sim, history)).length;
     $('#missionCounter').textContent = `${doneCount}/${MISSIONS.length}`;
+    const bar = $('#missionBar');
+    if (bar) bar.style.width = `${Math.round((doneCount / MISSIONS.length) * 100)}%`;
     box.innerHTML = '';
     let currentSeen = false;
     let learnedBefore = 0;
@@ -873,11 +992,28 @@
       }
       box.appendChild(d);
     });
+    const allDone = doneCount === MISSIONS.length;
+    box.classList.toggle('collapsed', !missionsExpanded && !allDone);
+    const toggle = $('#missionToggle');
+    if (toggle) {
+      toggle.hidden = allDone;
+      toggle.textContent = missionsExpanded
+        ? 'Ringkas daftar misi ▴'
+        : `Lihat semua misi (${MISSIONS.length}) ▾`;
+      toggle.setAttribute('aria-expanded', missionsExpanded ? 'true' : 'false');
+    }
     const note = $('#missionEver');
     if (note) {
       note.textContent = learnedBefore ? `${learnedBefore} misi lain pernah kamu selesaikan di sesi sebelumnya.` : '';
       note.hidden = !learnedBefore;
     }
+  }
+  const missionToggle = $('#missionToggle');
+  if (missionToggle) {
+    missionToggle.addEventListener('click', () => {
+      missionsExpanded = !missionsExpanded;
+      renderMissions();
+    });
   }
 
   const URLP = new URLSearchParams(location.search);
@@ -1218,10 +1354,18 @@
   /* ---------- modal rebase interaktif ---------- */
   const rebaseModal = $('#rebaseModal');
   const rebaseRows = $('#rebaseRows');
+  let rebaseLastFocus = null;
+
+  function closeRebaseModal() {
+    rebaseModal.classList.remove('open');
+    if (rebaseLastFocus && rebaseLastFocus.focus) rebaseLastFocus.focus();
+    rebaseLastFocus = null;
+  }
 
   function openRebaseModal() {
     const req = sim.interactiveRequest;
     if (!req) return;
+    rebaseLastFocus = document.activeElement;
     rebaseRows.innerHTML = '';
     req.commits.forEach((id, i) => {
       const c = sim.commits[id];
@@ -1248,12 +1392,27 @@
       rebaseRows.appendChild(row);
     });
     rebaseModal.classList.add('open');
+    const first = rebaseRows.querySelector('select:not(:disabled)') || rebaseModal.querySelector('.modal-card');
+    if (first) setTimeout(() => first.focus(), 30);
   }
 
-  $('#rebaseCancel').addEventListener('click', () => {
+  function cancelRebaseModal() {
     sim.interactiveRequest = null;
-    rebaseModal.classList.remove('open');
+    closeRebaseModal();
     print('Rebase interaktif dibatalkan.', 'dim');
+  }
+
+  $('#rebaseCancel').addEventListener('click', cancelRebaseModal);
+  rebaseModal.addEventListener('click', (e) => { if (e.target === rebaseModal) cancelRebaseModal(); });
+  rebaseModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); cancelRebaseModal(); return; }
+    if (e.key !== 'Tab') return;
+    const focusables = Array.from(rebaseModal.querySelectorAll('select:not(:disabled), input:not(:disabled), button:not(:disabled)'))
+      .filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
   $('#rebaseApply').addEventListener('click', () => {
@@ -1272,7 +1431,7 @@
     const log = sim.applyInteractive(plan);
     log.forEach((l) => print(l, 'ok'));
     print('✓ Rencana rebase diterapkan. Perhatikan grafnya: urutan & id commit berubah, jumlah commit berkurang.', 'ok');
-    rebaseModal.classList.remove('open');
+    closeRebaseModal();
     refresh();
   });
 
@@ -1447,11 +1606,50 @@
   ];
 
   const cheatList = $('#cheatList');
+  const cheatCount = $('#cheatCount');
+  const cheatCats = $('#cheatCats');
+  let cheatCat = 'Semua';
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), 1900);
+  }
+  function copyText(text) {
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      } catch (e) { /* diabaikan */ }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(fallback);
+    } else fallback();
+  }
+  function renderCheatCats() {
+    if (!cheatCats) return;
+    const cats = ['Semua', ...CHEATS.map(([c]) => c)];
+    cheatCats.innerHTML = cats.map((c) =>
+      `<button type="button" class="cat-chip${c === cheatCat ? ' on' : ''}" data-cat="${escapeHtml(c)}" aria-pressed="${c === cheatCat}">${escapeHtml(c)}</button>`
+    ).join('');
+    cheatCats.classList.toggle('scrollable', cheatCats.scrollWidth > cheatCats.clientWidth + 2);
+  }
   function renderCheats(filter) {
-    const q = (filter || '').toLowerCase();
+    const q = (filter || '').trim().toLowerCase();
     cheatList.innerHTML = '';
     let shown = 0;
     CHEATS.forEach(([cat, rows]) => {
+      if (cheatCat !== 'Semua' && cat !== cheatCat) return;
       const match = rows.filter(([c, d]) => !q || c.toLowerCase().includes(q) || d.toLowerCase().includes(q));
       if (!match.length) return;
       shown += match.length;
@@ -1460,21 +1658,63 @@
       h.textContent = cat;
       cheatList.appendChild(h);
       match.forEach(([c, d]) => {
-        const r = document.createElement('div');
+        const r = document.createElement('button');
+        r.type = 'button';
         r.className = 'cheat-row';
-        r.innerHTML = `<code>${c.replace(/</g, '&lt;')}</code><span>${d}</span>`;
+        r.title = 'Klik untuk menyalin perintah';
+        r.innerHTML = `<code>${escapeHtml(c)}</code><span class="cheat-desc">${escapeHtml(d)}</span><span class="cheat-copy" aria-hidden="true">salin</span>`;
         r.addEventListener('click', () => {
-          navigator.clipboard?.writeText(c).catch(() => {});
+          copyText(c);
           r.classList.add('copied');
-          setTimeout(() => r.classList.remove('copied'), 1100);
+          const label = r.querySelector('.cheat-copy');
+          if (label) label.textContent = '✓ tersalin';
+          showToast(`Perintah disalin: ${c}`);
+          clearTimeout(r._t);
+          r._t = setTimeout(() => {
+            r.classList.remove('copied');
+            if (label) label.textContent = 'salin';
+          }, 1400);
         });
         cheatList.appendChild(r);
       });
     });
-    if (!shown) cheatList.innerHTML = '<div class="cheat-row"><code>—</code><span>tidak ada yang cocok</span></div>';
+    if (cheatCount) cheatCount.textContent = shown ? `${shown} perintah` : '';
+    if (!shown) {
+      cheatList.innerHTML = '<div class="cheat-empty"><b>Tidak ada perintah yang cocok.</b>' +
+        '<span>Coba kata lain, atau <button type="button" class="link-btn" id="cheatReset">tampilkan semua perintah</button>.</span></div>';
+      const rst = $('#cheatReset');
+      if (rst) rst.addEventListener('click', () => {
+        cheatCat = 'Semua';
+        const s = $('#cheatSearch');
+        if (s) { s.value = ''; s.focus(); }
+        renderCheatCats();
+        renderCheats('');
+      });
+    }
   }
+  if (cheatCats) {
+    cheatCats.addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-chip');
+      if (!b) return;
+      cheatCat = b.dataset.cat;
+      renderCheatCats();
+      renderCheats($('#cheatSearch').value);
+    });
+  }
+  renderCheatCats();
   renderCheats('');
   $('#cheatSearch').addEventListener('input', (e) => renderCheats(e.target.value));
+  // tekan "/" di tab Cheatsheet untuk fokus ke kotak cari
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+    const tab = document.getElementById('cheatsheet');
+    if (!tab || !tab.classList.contains('active')) return;
+    e.preventDefault();
+    const s = $('#cheatSearch');
+    if (s) s.focus();
+  });
 
   /* ---------------------------------------------------------
      6. KUIS
@@ -1543,12 +1783,31 @@
   ];
 
   const quizList = $('#quizList');
+  const quizBar = $('#quizBar');
+  const quizSummary = $('#quizSummary');
   let answered = 0, correct = 0;
+
+  function updateQuizProgress() {
+    if (quizBar) quizBar.style.width = `${Math.round((answered / QUIZ.length) * 100)}%`;
+    if (!quizSummary) return;
+    if (answered < QUIZ.length) {
+      quizSummary.textContent = answered ? `${QUIZ.length - answered} soal lagi.` : '';
+      quizSummary.className = 'quiz-summary';
+      return;
+    }
+    const pct = Math.round((correct / QUIZ.length) * 100);
+    const msg = pct === 100 ? 'Sempurna — semua benar!' : pct >= 80 ? 'Mantap, pemahamanmu sudah kuat.'
+      : pct >= 60 ? 'Lumayan. Baca ulang bagian yang masih salah, lalu coba lagi.'
+      : 'Belum apa-apa — baca tab Konsep sebentar, lalu ulangi kuisnya.';
+    quizSummary.textContent = `Selesai: ${correct}/${QUIZ.length} benar (${pct}%). ${msg}`;
+    quizSummary.className = 'quiz-summary done';
+  }
 
   function renderQuiz(restore) {
     answered = 0; correct = 0;
     quizList.innerHTML = '';
     $('#quizScore').textContent = 'skor: 0 / 10';
+    updateQuizProgress();
     QUIZ.forEach((item, i) => {
       const card = document.createElement('div');
       card.className = 'q-card';
@@ -1572,6 +1831,7 @@
         answered++;
         explain.classList.add('show');
         $('#quizScore').textContent = `skor: ${correct} / ${answered} (dari ${QUIZ.length} soal)`;
+        updateQuizProgress();
         if (remember) {
           progress.quizPicks[i] = idx;
           saveProgress();
@@ -1666,6 +1926,7 @@
       ensureFlow(b.dataset.wf); // animasi dibangun saat panelnya benar-benar tampil
       if (b.dataset.wf === 'team') ensureFlow('conflict');
       if (window.__flowRedraw) setTimeout(window.__flowRedraw, 30);
+      subNavs.forEach((s) => s.spy(true));
     }));
   }
 

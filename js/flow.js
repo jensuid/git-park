@@ -63,7 +63,7 @@
         show(i + 1);
       }, opts.interval || 2800);
     }
-    function show(k) {
+    function show(k, initial) {
       i = Math.max(0, Math.min(total - 1, k));
       count.textContent = (i + 1) + ' / ' + total;
       prev.disabled = i === 0;
@@ -74,7 +74,8 @@
       });
       opts.onShow(i);
       // caption (judul + penjelasan + perintah) ikut dijaga terlihat
-      if (opts.captionScroll !== false) {
+      // (kecuali render pertama: jangan menggeser halaman saat tab baru dibuka)
+      if (opts.captionScroll !== false && !initial) {
         const root = host.parentElement || host;   // host = div .fl-controls
         const cap = root.querySelector('.fl-caption');
         const bd = root.querySelector('.fl-board, .cf-board, .bs-board, .st-board, .ch-board, .pr-board');
@@ -89,7 +90,7 @@
     // dev helper: ?flow=7 / ?flowteam=4 melompat langsung ke langkah itu
     const qs = new URLSearchParams(location.search);
     const jump = opts.param ? Number(qs.get(opts.param)) : NaN;
-    show(Number.isFinite(jump) && jump >= 1 ? jump - 1 : 0);
+    show(Number.isFinite(jump) && jump >= 1 ? jump - 1 : 0, true);
     return { show, stop, start, get index() { return i; } };
   }
 
@@ -500,6 +501,7 @@
 
     const rowEls = [];
     let built = 0;
+    let firstDraw = true;
 
     function ensureRows(k) {
       for (let i = built; i <= k; i++) {
@@ -541,7 +543,8 @@
       caption.classList.remove('fl-pop');
       void caption.offsetWidth;
       caption.classList.add('fl-pop');
-      flKeepInView(wrap, cur);
+      if (!firstDraw) flKeepInView(wrap, cur);
+      firstDraw = false;
     }
 
     // captionScroll dimatikan: papan tim sudah menggulir sendiri ke baris aktif
